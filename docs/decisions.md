@@ -2,6 +2,12 @@
 
 A chronological log of decisions about the Playbook process: what changed and why. Newest first. Each entry has a date, a one-line title, and a short "what / why" body. This is not a queue or a status file and it never tracks in-flight work; for that, run `/pb:status` (which summarises the live ticket queues) or `/pb:board`.
 
+## 2026-11-26: The pb:next goal leaves out the backlog
+
+**What changed:** the goal that `pb:next` prints now covers only the tickets in `todo/`, `in-progress/` and `merge-queue/`, and says tickets in `backlog/` are left alone.
+
+**Why:** the goal said every ticket must end in `human-review/` or `done/`, or wait on a dependency. Backlog tickets are parked on purpose and are none of those, so the goal's check could never pass while any were parked, and it kept rejecting a finished run.
+
 ## 2026-11-26: The merge train is a chain of the tickets' own branches, and the checks run once
 
 **What changed:** the merge train no longer uses an extra worktree or branch. It chains the approved tickets' own branches: main => ticket 1's branch => ticket 2's branch => ... => ticket N's branch => main. Ticket 1's branch is rebased onto main's tip in its own worktree, ticket 2's onto ticket 1's, and so on. When a ticket conflicts, `merge-ticket.ts stack` leaves the rebase in progress in that ticket's worktree and reports the ticket, its worktree, its conflicted paths and the tickets after it. The merge agent resolves the conflicts there, keeping both sides' behaviour, and runs `merge-ticket.ts resume`, which continues the rebase and stacks the rest. The post-merge checks run once, in ticket N's worktree, on the finished chain, and nothing runs a check before that. If they fail, the agent reads the failure, fixes it with a commit on ticket N's branch and runs them again; it never tests the tickets one by one. `merge-ticket.ts land` then fast-forwards main to ticket N's branch and moves every ticket to `done/`. The `conflicts/` queue and the `pb:next` conflicts step are removed from the process: `next-tickets.ts` and `pb:board` no longer report the queue, and `move.ts` still accepts the name only so an old state repo's leftover ticket can be moved out. `merge-ticket.ts` has three commands now (`stack`, `resume`, `land`); `build` and `discard` are gone.

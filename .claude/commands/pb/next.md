@@ -12,7 +12,7 @@ Drain every ticket the queues can move without human input. `pb:next` keeps runn
 When `pb:next` is invoked, do nothing else: print this goal for the developer to paste, and stop. The loop runs only under the goal.
 
 ```
-/goal Run the pb:next loop in .claude/commands/pb/next.md, skipping its "Start with the goal" section, until forward progress is exhausted: every ticket is in human-review/ or done/, or waits on an unmet dependency. Never stop to ask a question or for a decision and never stop because a sub-agent says it is blocked.
+/goal Run the pb:next loop in .claude/commands/pb/next.md, skipping its "Start with the goal" section, until forward progress is exhausted: every ticket in todo/, in-progress/ and merge-queue/ has moved on to human-review/ or done/, or waits on an unmet dependency. Tickets in backlog/ are left alone: they are parked on purpose. Never stop to ask a question or for a decision and never stop because a sub-agent says it is blocked.
 ```
 
 ## Never more than 10 agents at once
