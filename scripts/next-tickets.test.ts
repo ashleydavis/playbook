@@ -11,7 +11,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { nextTickets } from "./next-tickets";
+import { nextTickets, parseMaxParallelJobs, readMaxParallelJobs } from "./next-tickets";
 
 let ticketsDir: string;
 let root: string;
@@ -48,7 +48,7 @@ afterEach(async () => {
 
 describe("nextTickets()", () => {
     test("returns all three queues as empty arrays for an empty tickets/", async () => {
-        expect(await nextTickets(ticketsDir)).toEqual({
+        expect(await nextTickets(ticketsDir, 10)).toEqual({
             "merge-queue": [],
             todo: [],
             "in-progress": [],
@@ -59,14 +59,14 @@ describe("nextTickets()", () => {
         await makeTicket("merge-queue", "auth-5");
         await makeTicket("in-progress", "infra-2");
 
-        const report = await nextTickets(ticketsDir);
+        const report = await nextTickets(ticketsDir, 10);
         expect(report["merge-queue"]).toEqual(["auth-5"]);
         expect(report["in-progress"]).toEqual(["infra-2"]);
         expect(report.todo).toEqual([]);
     });
 
     test("keys are in the order pb:next processes the queues", async () => {
-        expect(Object.keys(await nextTickets(ticketsDir))).toEqual([
+        expect(Object.keys(await nextTickets(ticketsDir, 10))).toEqual([
             "merge-queue",
             "todo",
             "in-progress",
@@ -90,7 +90,7 @@ describe("nextTickets()", () => {
         await makeTicket("todo", "auth-9", null, 10);
         await makeTicket("todo", "search-1", null, 100);
 
-        expect((await nextTickets(ticketsDir)).todo).toEqual([
+        expect((await nextTickets(ticketsDir, 10)).todo).toEqual([
             "auth-9",
             "auth-1",
             "search-1",
@@ -104,7 +104,7 @@ describe("nextTickets()", () => {
         await makeTicket("todo", "auth-3", ["merged-9"]); // dep in done/ -> ready
         await makeTicket("todo", "search-1");
 
-        expect((await nextTickets(ticketsDir)).todo).toEqual([
+        expect((await nextTickets(ticketsDir, 10)).todo).toEqual([
             "auth-1",
             "auth-3",
             "search-1",
@@ -117,14 +117,14 @@ describe("nextTickets()", () => {
         await makeTicket("todo", "feat-2", ["dep-ok"]); // only dep is merged -> ready
         await makeTicket("todo", "feat-3", ["dep-ok", "gone-9"]); // gone-9 not merged -> blocked
 
-        expect((await nextTickets(ticketsDir)).todo).toEqual(["feat-1", "feat-2"]);
+        expect((await nextTickets(ticketsDir, 10)).todo).toEqual(["feat-1", "feat-2"]);
     });
 
     test("a dependency in-progress (not yet merged) keeps the dependent blocked", async () => {
         await makeTicket("in-progress", "dep-1");
         await makeTicket("todo", "child-1", ["dep-1"]);
 
-        expect((await nextTickets(ticketsDir)).todo).toEqual([]);
+        expect((await nextTickets(ticketsDir, 10)).todo).toEqual([]);
     });
 
     test("the limit caps todo but not merge-queue", async () => {
@@ -166,7 +166,7 @@ describe("nextTickets()", () => {
         await makeTicket("todo", "real-1");
         await writeFile(join(ticketsDir, "todo", "stray.txt"), "noise\n");
 
-        expect((await nextTickets(ticketsDir)).todo).toEqual(["real-1"]);
+        expect((await nextTickets(ticketsDir, 10)).todo).toEqual(["real-1"]);
     });
 
     test("admits an unlocked ticket on any platform", async () => {
@@ -188,6 +188,41 @@ describe("nextTickets()", () => {
         await makeTicket("todo", "b-1");
 
         expect((await nextTickets(ticketsDir, 1, "linux")).todo).toEqual(["b-1"]);
+    });
+});
+
+describe("parseMaxParallelJobs()", () => {
+    test("reads the setting from the config table", () => {
+        const markdown =
+            "| Setting | Value |\n| --- | --- |\n| Max parallel jobs | 3 | the limit |\n";
+        expect(parseMaxParallelJobs(markdown)).toBe(3);
+    });
+
+    test("matches the setting name in any case", () => {
+        expect(parseMaxParallelJobs("| max parallel jobs | 5 |")).toBe(5);
+    });
+
+    test("returns undefined when the setting is absent", () => {
+        expect(parseMaxParallelJobs("| Setting | Value |\n")).toBeUndefined();
+    });
+
+    test("rejects zero", () => {
+        expect(parseMaxParallelJobs("| Max parallel jobs | 0 |")).toBeUndefined();
+    });
+
+    test("rejects a value that is not a number", () => {
+        expect(
+            parseMaxParallelJobs("| Max parallel jobs | many |"),
+        ).toBeUndefined();
+    });
+});
+
+describe("readMaxParallelJobs()", () => {
+    test("reads the setting from a config file", async () => {
+        const configPath = join(root, "config.md");
+        await writeFile(configPath, "| Max parallel jobs | 4 |\n");
+
+        expect(await readMaxParallelJobs(configPath)).toBe(4);
     });
 });
 

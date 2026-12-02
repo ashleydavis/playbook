@@ -3,8 +3,8 @@
 // commitState() (move, set-priority, setup-ticket,
 // merge-ticket); the CLI wrapper lives in ../commit-state.ts.
 //
-// Two properties make this safe for the pb:next loop, which runs up to 10
-// sub-agents in parallel against the single shared state-repo git index:
+// Two properties make this safe for the pb:next loop, which runs sub-agents in
+// parallel against the single shared state-repo git index:
 //   - Ticket-scoped: pass the affected ticket's directory as a pathspec so a
 //     commit never mixes two tickets' changes.
 //   - Lock-safe: every git invocation retries on index.lock contention, so

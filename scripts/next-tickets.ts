@@ -12,7 +12,7 @@
 //   merge-queue, in-progress: every ticket in the queue.
 //   todo: only the actionable tickets (dependencies resolved), sorted by
 //         **Priority:** ascending then ID, capped so that todo + in-progress
-//         together never exceed LIMIT tickets in flight.
+//         together never exceed the Max parallel jobs setting in config.md.
 //
 // There is no conflicts queue: merge conflicts are resolved while the merge train chains the tickets
 // itself. A leftover conflicts/ directory in an old state repo is not read.
@@ -28,11 +28,11 @@
 // to resolve dependencies; it is not reported. human-review/ and backlog/ are
 // neither driven nor read.
 //
-// The todo cap shares one budget with in-progress: todo is trimmed to LIMIT minus
-// however many tickets are already in-progress (zero todo once they fill it).
+// The todo cap shares one budget with in-progress: todo is trimmed to the limit
+// minus however many tickets are already in-progress (zero todo once they fill it).
 
 import { readFile, readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import {
     compareTickets,
@@ -54,9 +54,37 @@ export type ReportedQueue = (typeof QUEUES)[number];
 
 export type NextTicketsReport = Record<ReportedQueue, string[]>;
 
-// Most tickets in flight in the implementation stage at once (todo admitted this
-// pass plus tickets already in-progress, combined).
-export const LIMIT = 10;
+//
+// Reads the Max parallel jobs setting from the config table. Returns undefined
+// when the table has no such row, or its value is not a whole number of at
+// least one, so the CLI can report a config that sets no usable limit.
+//
+export function parseMaxParallelJobs(markdown: string): number | undefined {
+    const row = /^\|\s*Max parallel jobs\s*\|\s*(\d+)\s*\|/mi.exec(markdown);
+    if (!row) {
+        return undefined;
+    }
+    const value = Number.parseInt(row[1], 10);
+    if (!Number.isSafeInteger(value)) {
+        return undefined;
+    }
+    if (value < 1) {
+        return undefined;
+    }
+    return value;
+}
+
+//
+// Reads a config file and returns its Max parallel jobs setting. The caller
+// gives the path so the CLI can resolve it beside the script and the tests can
+// read a fixture.
+//
+export async function readMaxParallelJobs(
+    configPath: string,
+): Promise<number | undefined> {
+    const markdown = await readFile(configPath, "utf8");
+    return parseMaxParallelJobs(markdown);
+}
 
 // List the ticket directory names in a queue, sorted. Returns [] if the queue
 // directory does not exist.
@@ -78,7 +106,7 @@ async function listQueue(queueDir: string): Promise<string[]> {
 // `platform` is the platform this machine runs on.
 export async function nextTickets(
     ticketsDir: string,
-    limit: number = LIMIT,
+    limit: number,
     platform: string = process.platform,
 ): Promise<NextTicketsReport> {
     const inProgress = await listQueue(join(ticketsDir, "in-progress"));
@@ -129,7 +157,30 @@ async function main(): Promise<void> {
         );
         process.exit(1);
     }
-    const report = await nextTickets(ticketsDir);
+    const configPath =
+        process.env.PB_CONFIG ?? join(dirname(__filename), "..", "config.md");
+    let maxParallelJobs: number | undefined;
+    try {
+        maxParallelJobs = await readMaxParallelJobs(configPath);
+    }
+    catch (error) {
+        let reason: string;
+        if (error instanceof Error) {
+            reason = error.message;
+        }
+        else {
+            reason = String(error);
+        }
+        console.error(`cannot read ${configPath}: ${reason}`);
+        process.exit(1);
+    }
+    if (maxParallelJobs === undefined) {
+        console.error(
+            `${configPath} must set Max parallel jobs to a whole number of at least 1.`,
+        );
+        process.exit(1);
+    }
+    const report = await nextTickets(ticketsDir, maxParallelJobs);
     console.log(JSON.stringify(report));
 }
 

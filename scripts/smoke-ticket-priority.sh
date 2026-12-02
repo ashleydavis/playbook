@@ -14,6 +14,11 @@ MOVE="$SCRIPT_DIR/move.ts"
 
 FIXTURE="$(mktemp -d "${TMPDIR:-/tmp}/smoke-ticket-priority.XXXXXX")"
 
+# The report reads the Max parallel jobs setting from the Playbook's config.md.
+# Point it at a fixture so this test runs with a known limit.
+CONFIG="$FIXTURE/config.md"
+printf '| Setting | Value |\n| --- | --- |\n| Max parallel jobs | 2 | test |\n' > "$CONFIG"
+
 failures=0
 fail() {
     echo "  FAIL: $1"
@@ -36,34 +41,35 @@ make_ticket() {
     } > "$FIXTURE/tickets/$queue/$id/index.md"
 }
 
-# Non-alphabetic IDs at priorities 30, 10, 20, expect 10, 20, 30 order.
+# Non-alphabetic IDs at priorities 30, 10, 20, expect 10, 20 order (the two-ticket
+# in-flight cap hides the priority 30 ticket).
 make_ticket todo zebra-1 30
 make_ticket todo alpha-1 10
 make_ticket todo mike-1 20
 
-output="$( cd "$FIXTURE" && bun "$NEXT" )"
-expected_todo='["alpha-1","mike-1","zebra-1"]'
+output="$( cd "$FIXTURE" && PB_CONFIG="$CONFIG" bun "$NEXT" )"
+expected_todo='["alpha-1","mike-1"]'
 if [[ "$output" != *"\"todo\":$expected_todo"* ]]; then
     fail "expected todo order $expected_todo in $output"
 fi
 
 # Change zebra-1 to priority 5 and re-run.
 ( cd "$FIXTURE" && bun "$SET_PRIORITY" zebra-1 5 ) > /dev/null
-output="$( cd "$FIXTURE" && bun "$NEXT" )"
-if [[ "$output" != *"\"todo\":[\"zebra-1\",\"alpha-1\",\"mike-1\"]"* ]]; then
+output="$( cd "$FIXTURE" && PB_CONFIG="$CONFIG" bun "$NEXT" )"
+if [[ "$output" != *"\"todo\":[\"zebra-1\",\"alpha-1\"]"* ]]; then
     fail "expected zebra-1 first after priority change, got $output"
 fi
 
 # Backlog ticket must not appear in next-tickets todo.
 make_ticket backlog later-9 1
-output="$( cd "$FIXTURE" && bun "$NEXT" )"
+output="$( cd "$FIXTURE" && PB_CONFIG="$CONFIG" bun "$NEXT" )"
 if [[ "$output" == *"later-9"* ]]; then
     fail "backlog ticket later-9 should not appear in next-tickets output"
 fi
 
 # Promote to todo and confirm it appears.
 ( cd "$FIXTURE" && bun "$MOVE" later-9 todo ) > /dev/null
-output="$( cd "$FIXTURE" && bun "$NEXT" )"
+output="$( cd "$FIXTURE" && PB_CONFIG="$CONFIG" bun "$NEXT" )"
 if [[ "$output" != *"later-9"* ]]; then
     fail "promoted backlog ticket later-9 should appear in next-tickets output"
 fi

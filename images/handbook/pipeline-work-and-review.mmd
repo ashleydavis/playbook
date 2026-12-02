@@ -11,7 +11,7 @@ flowchart LR
 
     WQ[("Work Queue")] --> IMPL
 
-    subgraph INP["In Progress, Work stages (up to 10 tickets in parallel)"]
+    subgraph INP["In Progress, Work stages (up to Max parallel jobs tickets in parallel)"]
         IMPL["Dev Agent<br/>write code, tests and docs, all tests pass"]
         TEST["Test Agent<br/>run tests, fix failures properly"]
         RULES["Rules Check Agent<br/>check rules, fix breaches, run tests"]

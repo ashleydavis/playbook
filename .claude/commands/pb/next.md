@@ -1,6 +1,6 @@
 ---
 name: pb:next
-description: "Invoke to drive the development loop forward without human input: merge any approved tickets, then implement the next batch of up to 10 unblocked tickets through to human review. Run it once and let it drain the queues; you do not run it again until the developer has unblocked something (e.g. by completing reviews). Keywords: next, work next, run the loop, drive the pipeline, implement, merge, drain the queue, autonomous, batch, keep going, do the work."
+description: "Invoke to drive the development loop forward without human input: merge any approved tickets, then implement the next batch of unblocked tickets, up to the Max parallel jobs setting in config.md, through to human review. Run it once and let it drain the queues; you do not run it again until the developer has unblocked something (e.g. by completing reviews). Keywords: next, work next, run the loop, drive the pipeline, implement, merge, drain the queue, autonomous, batch, keep going, do the work."
 ---
 
 # pb:next
@@ -15,9 +15,9 @@ When `pb:next` is invoked, do nothing else: print this goal for the developer to
 /goal Run the pb:next loop in .claude/commands/pb/next.md, skipping its "Start with the goal" section, until forward progress is exhausted: every ticket in todo/, in-progress/ and merge-queue/ has moved on to human-review/ or done/, or waits on an unmet dependency. Tickets in backlog/ are left alone: they are parked on purpose. Never stop to ask a question or for a decision and never stop because a sub-agent says it is blocked.
 ```
 
-## Never more than 10 agents at once
+## Never run more agents at once than Max parallel jobs allows
 
-- Never run more than 10 sub-agents at the same time, in any step and across all queues. Launch them in batches of at most 10 and start the next one only when a running one returns. Agents build and test in parallel, so more than that overloads the developer's computer.
+- Never run more sub-agents at the same time than the `Max parallel jobs` setting in [config.md](../../../config.md) allows, in any step and across all queues. Start the next one only when a running one returns. Agents build and test in parallel, so running more overloads the developer's computer.
 
 ## Never stop while there is work
 
@@ -36,7 +36,7 @@ Every check a sub-agent runs follows the verification rule: run fresh in the for
 { "merge-queue": [...], "todo": [...], "in-progress": [...] }
 ```
 
-`merge-queue` and `in-progress` list every ticket in those queues; `todo` lists only the actionable tickets (dependencies resolved, and not locked to another platform by `**Platforms:**`), capped so that `todo` and `in-progress` together never exceed 10 tickets in flight (so `todo` is empty once `in-progress` fills it). Empty queues come back as empty arrays. To decide what to do, the parent agent runs no other command and reads no other file. It acts only on what the report says.
+`merge-queue` and `in-progress` list every ticket in those queues; `todo` lists only the actionable tickets (dependencies resolved, and not locked to another platform by `**Platforms:**`), capped so that `todo` and `in-progress` together never exceed the `Max parallel jobs` setting in [config.md](../../../config.md) (so `todo` is empty once `in-progress` fills it). Empty queues come back as empty arrays. To decide what to do, the parent agent runs no other command and reads no other file. It acts only on what the report says.
 
 The repo layout is fixed and known: `state/` and `project/` are siblings under the playbook root where Claude Code was launched. There is nothing to discover, so **do not inspect, list, or explore the filesystem to orient yourself** (no `ls`, no checking that `state/` exists, no reading the tree). The first command you run against the filesystem is the report itself (`bun ../scripts/next-tickets.ts` from `state/`); never precede it with a directory listing or any other check.
 
@@ -127,7 +127,7 @@ A ticket in `in-progress/` goes through the stages listed for its type in `docs/
 
    2. **Run the report, then admit each ID in its `todo` list.** These are the actionable tickets (dependencies are already resolved, and each runs on this platform); take them as-is without opening their files. For each ID, run `bun ../scripts/setup-ticket.ts <id>` from `state/`. That one command does the whole admission: it moves the directory from `todo/` to `in-progress/` and creates the ticket's worktree against the project repo at `project/worktrees/<id>`, on a new branch `worktrees/<id>` at the project's current commit. It resolves all the paths itself, so **never run `git worktree` by hand**. It is idempotent: re-running for an already-admitted ticket is a safe no-op.
 
-   3. **Run the report, then for each ID in its `in-progress` list** (the tickets just admitted from `todo/`, plus any left from an interrupted earlier run), read the ticket's `**Type:**` from its `index.md` and work it through the stages its file in `docs/ticket-types/` lists (see **In-progress stages**), with the tickets in parallel (at most 10 sub-agents running at once) and each ticket's stages in order. For each stage spawn one new sub-agent and tell it to follow, for `<id>`, `docs/ticket-types/README.md` and that stage's section of the type's file. Start the next stage only when the one before returns. Each stage, and each re-run of a stage, gets a new sub-agent: never send a message to a sub-agent from an earlier stage or an earlier run to continue it. The ticket's completion criteria are:
+   3. **Run the report, then for each ID in its `in-progress` list** (the tickets just admitted from `todo/`, plus any left from an interrupted earlier run), read the ticket's `**Type:**` from its `index.md` and work it through the stages its file in `docs/ticket-types/` lists (see **In-progress stages**), with the tickets in parallel (at most the `Max parallel jobs` setting running at once) and each ticket's stages in order. For each stage spawn one new sub-agent and tell it to follow, for `<id>`, `docs/ticket-types/README.md` and that stage's section of the type's file. Start the next stage only when the one before returns. Each stage, and each re-run of a stage, gets a new sub-agent: never send a message to a sub-agent from an earlier stage or an earlier run to continue it. The ticket's completion criteria are:
 
       > <id> has been through every stage its ticket type lists, in order, each stage's instructions are met, the evidence required by Verification and Evidence is in evidence/implementation-N/, and the last stage has moved the directory out of in-progress/.
 
@@ -151,12 +151,13 @@ merge-queue/: 2 approved tickets (search-1, search-2). One merge sub-agent:
   -> merge-ticket.ts stack search-1 search-2 -> search-2 conflicts, resolved in its worktree, merge-ticket.ts resume -> stacked.
   -> post-merge checks run once on the finished stack -> all pass.
   -> merge-ticket.ts land -> both fast-forwarded onto main, moved to done/, worktrees closed.
-todo/: 3 unblocked tickets (search-3, search-4, infra-5). Took all 3.
-  -> moved to in-progress/, worktrees created.
-  -> 3 tickets worked in parallel, each through dev -> test -> rules check -> commit.
-search-4's test sub-agent timed out; the parent ran the test stage again.
-search-3, search-4, infra-5 committed -> human-review/.
-Forward progress exhausted. Loop stopped. search-3, search-4 and infra-5 await pb:review.
+todo/: more unblocked tickets than Max parallel jobs allows.
+  -> the first tickets up to that setting moved to in-progress/, worktrees created. The rest wait in todo/.
+  -> the admitted tickets worked in parallel, each through dev -> test -> rules check -> commit.
+one ticket's test sub-agent timed out; the parent ran the test stage again.
+the committed tickets -> human-review/.
+  -> the next tickets admitted as slots free, worked through the same stages, committed -> human-review/.
+Forward progress exhausted. Loop stopped. The tickets await pb:review.
 ```
 
 ## Next

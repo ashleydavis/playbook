@@ -148,7 +148,7 @@ Rhythm: run `/pb:status`, run a skill, repeat. The developer drives that rhythm:
 | `pb:todo:break` | Break the project's todo list into dependency-linked tickets |
 | `pb:docs` | Write/update docs; queue tickets |
 | `pb:add` | Create a ticket in `todo/` or `backlog/` |
-| `pb:next` | Pick up to 10 unblocked tickets, implement in parallel |
+| `pb:next` | Implement unblocked tickets in parallel, up to the `Max parallel jobs` setting in [config.md](../config.md) |
 | `pb:next:preview` | Say what `pb:next` would do, without doing it |
 | `pb:review` | Walk the developer through `human-review/` |
 | `pb:promote` | Pull tickets from `backlog/` to `todo/` |

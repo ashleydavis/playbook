@@ -18,6 +18,8 @@ Claude Code is launched from the root of this repo and these are your standing i
 
 **At session start, read `docs/process.md`.** It is the concise description of how the process works: the repos, the queues, the ticket format, the development loop, goals, and the verification rules. 
 
+**At session start, read `config.md`.** It holds the Playbook's global settings.
+
 **Document significant changes to the Playbook process in `docs/decisions.md`.** When you change how the process works (a removed or added artifact, a reworked skill, a new standing rule, a structural decision), add a dated entry to [docs/decisions.md](docs/decisions.md) recording what changed and why, newest first. It is the durable log of why the process is the way it is; it is not a status file and never tracks in-flight work.
 
 Each change gets one entry. If you rework a change in the same conversation, edit its entry instead of adding a new one. A change made in a later conversation gets a new entry. Never name a project's tickets or files: write so any Playbook user can follow.

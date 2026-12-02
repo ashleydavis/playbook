@@ -2,6 +2,12 @@
 
 A chronological log of decisions about the Playbook process: what changed and why. Newest first. Each entry has a date, a one-line title, and a short "what / why" body. This is not a queue or a status file and it never tracks in-flight work; for that, run `/pb:status` (which summarises the live ticket queues) or `/pb:board`.
 
+## 2026-12-02: pb:next runs at most Max parallel jobs tickets in parallel
+
+**What changed:** `config.md` holds the Playbook's global settings and sets Max parallel jobs to 2. `pb:next` keeps at most that many tickets in flight: `todo` and `in-progress` together never hold more, and no more than that many sub-agents run at once. `next-tickets.ts` reads the setting from `config.md`. The run still drains every queue: when a ticket leaves `in-progress/`, the next actionable `todo/` ticket is admitted on a later turn. Docs refer to the setting by name.
+
+**Why:** ten tickets building and testing in parallel put too much load on the developer's computer. The developer asked for the cap to be lowered to two. Keeping the value in one config file means changing it does not mean editing every doc that mentions the limit.
+
 ## 2026-11-26: The pb:next goal leaves out the backlog
 
 **What changed:** the goal that `pb:next` prints now covers only the tickets in `todo/`, `in-progress/` and `merge-queue/`, and says tickets in `backlog/` are left alone.

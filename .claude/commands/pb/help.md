@@ -27,7 +27,7 @@ Follow the project's [output format](../../../docs/output-format.md) (load it on
 **How to drive it forward (the loop).** Run `/pb:status` (or `/pb:board`) to see where things stand, run a skill, repeat:
 1. `pb:status` (usual session start): summarises the queues, recommends the next skill.
 2. `pb:plan:break` / `pb:todo:break` / `pb:docs` / `pb:add`: get work into `todo/`.
-3. `pb:next`: drains the queues without you, implementing up to 10 unblocked tickets in parallel through to human review. Run it once; it keeps going until forward progress is exhausted.
+3. `pb:next`: drains the queues without you, implementing unblocked tickets in parallel, up to the `Max parallel jobs` setting in [config.md](../../../config.md), through to human review. Run it once; it keeps going until forward progress is exhausted.
 4. `pb:review`: walk through `human-review/`, approve or reject each ticket.
 5. `pb:debug`: when something is broken and the cause is unknown (proves a root cause, then spawns a Fix ticket).
 
@@ -59,7 +59,7 @@ Only `human-review/` needs you. `pb:next` moves tickets through the rest. A tick
 | `pb:promote` | Pull tickets from `backlog/` to `todo/` |
 | `pb:rank` | Set or change `**Priority:**` on tickets in `todo/` or `backlog/` |
 | `pb:platforms` | Set or clear `**Platforms:**` on tickets in `todo/` or `backlog/` |
-| `pb:next` | Pick up to 10 unblocked tickets, implement in parallel through to human review |
+| `pb:next` | Implement unblocked tickets in parallel, up to the `Max parallel jobs` setting in [config.md](../../../config.md), through to human review |
 | `pb:next:preview` | Say what `pb:next` would do, without doing it |
 | `pb:review` | Walk you through `human-review/` |
 | `pb:debug` | File a Debug ticket to prove a root cause, then spawn a Fix ticket |

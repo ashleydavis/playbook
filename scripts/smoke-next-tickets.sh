@@ -12,6 +12,11 @@ NEXT="$SCRIPT_DIR/next-tickets.ts"
 
 FIXTURE="$(mktemp -d "${TMPDIR:-/tmp}/smoke-next-tickets.XXXXXX")"
 
+# The CLI reads the Max parallel jobs setting from the Playbook's config.md.
+# Point it at a fixture so this test runs with a known limit.
+CONFIG="$FIXTURE/config.md"
+printf '| Setting | Value |\n| --- | --- |\n| Max parallel jobs | 2 | test |\n' > "$CONFIG"
+
 failures=0
 fail() {
     echo "  FAIL: $1"
@@ -38,7 +43,8 @@ make_ticket() {
 #   merge-queue: auth-5
 #   done: auth-0 (a merged dependency; done/ is read, not reported)
 #   todo: auth-1 (ready), auth-2 (dep auth-1 only in todo -> blocked), auth-3 (dep
-#         auth-0 in done/ -> ready), search-1 (ready)
+#         auth-0 in done/ -> ready), search-1 (ready); only auth-1 is admitted
+#         because infra-2 in-progress fills one of the two in-flight slots
 #   in-progress: infra-2
 make_ticket merge-queue auth-5
 make_ticket done auth-0
@@ -51,7 +57,7 @@ make_ticket conflicts infra-9
 
 # Run the CLI with the fixture as the current working directory.
 run_next() {
-    ( cd "$FIXTURE" && bun "$NEXT" "$@" )
+    ( cd "$FIXTURE" && PB_CONFIG="$CONFIG" bun "$NEXT" "$@" )
 }
 
 # Happy path: the full per-queue report.
@@ -59,7 +65,7 @@ output="$(run_next)"
 if [[ $? -ne 0 ]]; then
     fail "next-tickets exited non-zero on a valid tickets/"
 fi
-expected='{"merge-queue":["auth-5"],"todo":["auth-1","auth-3","search-1"],"in-progress":["infra-2"]}'
+expected='{"merge-queue":["auth-5"],"todo":["auth-1"],"in-progress":["infra-2"]}'
 if [[ "$output" != "$expected" ]]; then
     fail "expected $expected, got $output"
 fi
@@ -67,7 +73,7 @@ fi
 # Empty queues yield empty arrays for every key.
 EMPTY="$(mktemp -d "${TMPDIR:-/tmp}/smoke-next-empty.XXXXXX")"
 mkdir -p "$EMPTY/tickets"
-empty_out="$( cd "$EMPTY" && bun "$NEXT" )"
+empty_out="$( cd "$EMPTY" && PB_CONFIG="$CONFIG" bun "$NEXT" )"
 empty_expected='{"merge-queue":[],"todo":[],"in-progress":[]}'
 if [[ "$empty_out" != "$empty_expected" ]]; then
     fail "expected $empty_expected for empty queues, got $empty_out"

@@ -6,6 +6,7 @@ A compact orientation map: what lives where across the playbook and a project's 
 - [README.md](README.md): short orientation for anyone landing in the repo.
 - [handbook.md](handbook.md): full process description (human reference).
 - [docs/process.md](docs/process.md): concise version Claude reads at session start.
+- [config.md](config.md): global settings for the process, such as Max parallel jobs.
 - [docs/output-format.md](docs/output-format.md): how skills present output to the developer.
 - [docs/ticket-selection.md](docs/ticket-selection.md): shared ticket selection menu format.
 - [docs/ticket-types/](docs/ticket-types/): the in-progress stages for each ticket type and each stage's instructions.
