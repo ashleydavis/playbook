@@ -89,16 +89,48 @@ describe("board()", () => {
         ]);
     });
 
-    test("orders pipeline queues by ticket ID when not todo/backlog", async () => {
-        await makeTicket("todo", "feat-3");
-        await makeTicket("todo", "feat-1");
-        await makeTicket("todo", "feat-2");
+    test("orders every queue by priority then ID", async () => {
+        await makeTicket("human-review", "feat-3", "", null, 30);
+        await makeTicket("human-review", "feat-1", "", null, 10);
+        await makeTicket("human-review", "feat-2", "", null, 20);
+        await makeTicket("in-progress", "work-2", "", null, 50);
+        await makeTicket("in-progress", "work-1", "", null, 5);
         const result = await board(ticketsDir);
-        expect(result.todo.tickets.map((t) => t.id)).toEqual([
+        expect(result["human-review"].tickets.map((t) => t.id)).toEqual([
             "feat-1",
             "feat-2",
             "feat-3",
         ]);
+        expect(result["in-progress"].tickets.map((t) => t.id)).toEqual([
+            "work-1",
+            "work-2",
+        ]);
+    });
+
+    test("places a ticket after its dependency in the same queue", async () => {
+        await makeTicket("backlog", "dep-1", "", null, 90);
+        await makeTicket("backlog", "child-1", "", ["dep-1"], 10);
+        await makeTicket("backlog", "other-1", "", null, 50);
+        const result = await board(ticketsDir);
+        expect(result.backlog.tickets.map((t) => t.id)).toEqual([
+            "other-1",
+            "dep-1",
+            "child-1",
+        ]);
+    });
+
+    test("ignores a dependency outside the queue", async () => {
+        await makeTicket("done", "done-1", "", null, 90);
+        await makeTicket("backlog", "child-1", "", ["done-1"], 10);
+        const result = await board(ticketsDir);
+        expect(result.backlog.tickets.map((t) => t.id)).toEqual(["child-1"]);
+    });
+
+    test("lists every ticket when dependencies form a cycle", async () => {
+        await makeTicket("todo", "a-1", "", ["b-1"], 20);
+        await makeTicket("todo", "b-1", "", ["a-1"], 10);
+        const result = await board(ticketsDir);
+        expect(result.todo.tickets.map((t) => t.id)).toEqual(["b-1", "a-1"]);
     });
 
     test("caps each queue at the display limit and flags truncation", async () => {
@@ -132,17 +164,14 @@ describe("board()", () => {
         expect(result.backlog.tickets).toHaveLength(2);
     });
 
-    test("orders done/ most-recent-first by mtime", async () => {
-        // Create three done tickets with increasing mtimes.
-        await makeTicket("done", "old-1");
-        await new Promise((r) => setTimeout(r, 20));
-        await makeTicket("done", "mid-1");
-        await new Promise((r) => setTimeout(r, 20));
-        await makeTicket("done", "new-1");
+    test("orders done by priority then ID", async () => {
+        await makeTicket("done", "old-1", "", null, 90);
+        await makeTicket("done", "mid-1", "", null, 20);
+        await makeTicket("done", "new-1", "", null, 50);
         const result = await board(ticketsDir);
         expect(result.done.tickets.map((t) => t.id)).toEqual([
-            "new-1",
             "mid-1",
+            "new-1",
             "old-1",
         ]);
     });

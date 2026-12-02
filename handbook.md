@@ -317,11 +317,15 @@ A plan is not the only way work enters the queues. When a project keeps a runnin
 
 ## Skills
 
-Skills are the `pb:*` slash commands that drive each stage of the process. The developer invokes one and Claude follows its instructions. The set: `/pb:help`, `/pb:status`, `/pb:board`, `/pb:plan:break`, `/pb:todo:break`, `/pb:docs`, `/pb:add`, `/pb:promote`, `/pb:rank`, `/pb:next`, `/pb:review`, `/pb:debug`, `/pb:customize`, `/pb:reset`, and the one-time `/pb:bootstrap:new` / `/pb:bootstrap:existing`. Each is summarised below by what it is for and what it leaves behind; the full procedure for each lives in its skill file under [.claude/commands/pb/](.claude/commands/pb/), which this section does not restate.
+Skills are the `pb:*` slash commands that drive each stage of the process. The developer invokes one and Claude follows its instructions. The set: `/pb:help`, `/pb:status`, `/pb:board`, `/pb:queue`, `/pb:plan:break`, `/pb:todo:break`, `/pb:docs`, `/pb:add`, `/pb:promote`, `/pb:rank`, `/pb:next`, `/pb:review`, `/pb:debug`, `/pb:customize`, `/pb:reset`, and the one-time `/pb:bootstrap:new` / `/pb:bootstrap:existing`. Each is summarised below by what it is for and what it leaves behind; the full procedure for each lives in its skill file under [.claude/commands/pb/](.claude/commands/pb/), which this section does not restate.
 
 ### pb:status
 
 Reads the queues, summarises what was completed, and what is in flight or awaiting review, then recommends the next skill. The usual session-start entry point. See [.claude/commands/pb/status.md](.claude/commands/pb/status.md).
+
+### pb:queue
+
+Lists every ticket in one queue, one line per ticket: the ticket ID, its one-line description and the tickets it depends on. It lists the whole queue, with no display cap. Pass the queue as the argument, for example `/pb:queue todo`. See [.claude/commands/pb/queue.md](.claude/commands/pb/queue.md).
 
 ### pb:plan:break
 

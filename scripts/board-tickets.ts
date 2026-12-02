@@ -19,16 +19,17 @@
 // never floods the board; the count field still reports the true total. Queues
 // are listed in pipeline order with backlog (upcoming work) after todo, then
 // done. Aborted tickets are a dead end, so the board does not show them.
-// done/ is ordered most-recent-first (by directory mtime); todo/ and backlog/
-// are ordered by priority then ID; every other queue is ordered by ticket ID.
+// Every queue's tickets are ordered by priority then ID, so the highest
+// priority tickets are shown first, with each ticket placed after its
+// dependencies in the same queue.
 //
-// The shared ticket-reading helpers (readTicket, BoardTicket) live in
-// ./lib/board-tickets.ts; this file holds the board() report and CLI.
+// The shared ticket-reading helpers (readTicket, listTicketIds, BoardTicket)
+// live in ./lib/board-tickets.ts; this file holds the board() report and CLI.
 
-import { readdir, stat } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 
-import { type BoardTicket, readTicket } from "./lib/board-tickets";
+import { type BoardTicket, listTicketIds, readTicket } from "./lib/board-tickets";
 import { compareTickets } from "./lib/ticket-meta";
 
 // Every queue and side pen the board shows, in display order: the pipeline
@@ -56,56 +57,46 @@ export interface QueueBoard {
 
 export type Board = Record<BoardQueue, QueueBoard>;
 
-// List the ticket directory names in a queue. Returns [] if the queue directory
-// does not exist. `recentFirst` orders by directory mtime (newest first) for
-// done/; otherwise the names are sorted by ID.
-async function listQueue(
-    queueDir: string,
-    recentFirst: boolean,
-): Promise<string[]> {
-    let entries;
-    try {
-        entries = await readdir(queueDir, { withFileTypes: true });
-    } catch {
-        return [];
+//
+// Orders tickets by priority then ID, with each ticket placed after every
+// dependency that sits in the same queue. A cycle is not workable, so any
+// remaining tickets are appended in priority order rather than dropped.
+//
+export function orderByDependencies(tickets: BoardTicket[]): BoardTicket[] {
+    const queueIds = new Set(tickets.map((ticket) => ticket.id));
+    const remaining = [...tickets].sort(compareTickets);
+    const emitted = new Set<string>();
+    const ordered: BoardTicket[] = [];
+    while (remaining.length > 0) {
+        const index = remaining.findIndex((ticket) =>
+            ticket.dependsOn.every(
+                (dependency) =>
+                    !queueIds.has(dependency) || emitted.has(dependency),
+            ),
+        );
+        if (index === -1) {
+            for (const ticket of remaining) {
+                ordered.push(ticket);
+            }
+            break;
+        }
+        const [next] = remaining.splice(index, 1);
+        ordered.push(next);
+        emitted.add(next.id);
     }
-    const names = entries.filter((e) => e.isDirectory()).map((e) => e.name);
-
-    if (!recentFirst) {
-        return names.sort();
-    }
-
-    const withTimes = await Promise.all(
-        names.map(async (name) => {
-            const { mtimeMs } = await stat(join(queueDir, name));
-            return { name, mtimeMs };
-        }),
-    );
-    return withTimes
-        .sort((a, b) => b.mtimeMs - a.mtimeMs)
-        .map((e) => e.name);
+    return ordered;
 }
 
-async function orderedIds(
+async function orderedTickets(
     ticketsDir: string,
     queue: BoardQueue,
     limit: number,
-): Promise<string[]> {
-    const queueDir = join(ticketsDir, queue);
-    const ids = await listQueue(queueDir, queue === "done");
-
-    if (queue === "todo" || queue === "backlog") {
-        const withPriority = await Promise.all(
-            ids.map(async (id) => {
-                const ticket = await readTicket(ticketsDir, queue, id);
-                return { id, priority: ticket.priority };
-            }),
-        );
-        withPriority.sort(compareTickets);
-        return withPriority.slice(0, limit).map((t) => t.id);
-    }
-
-    return ids.slice(0, limit);
+): Promise<BoardTicket[]> {
+    const ids = await listTicketIds(join(ticketsDir, queue), false);
+    const tickets = await Promise.all(
+        ids.map((id) => readTicket(ticketsDir, queue, id)),
+    );
+    return orderByDependencies(tickets).slice(0, limit);
 }
 
 // Core logic: given the tickets/ directory, return the per-queue board.
@@ -116,14 +107,12 @@ export async function board(
     const result = {} as Board;
     for (const queue of QUEUES) {
         const queueDir = join(ticketsDir, queue);
-        const allIds = await listQueue(queueDir, queue === "done");
-        const shown = await orderedIds(ticketsDir, queue, limit);
+        const allIds = await listTicketIds(queueDir, false);
+        const shown = await orderedTickets(ticketsDir, queue, limit);
         result[queue] = {
             count: allIds.length,
             truncated: allIds.length > limit,
-            tickets: await Promise.all(
-                shown.map((id) => readTicket(ticketsDir, queue, id)),
-            ),
+            tickets: shown,
         };
     }
     return result;

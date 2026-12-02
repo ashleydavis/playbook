@@ -52,6 +52,7 @@ Only `human-review/` needs you. `pb:next` moves tickets through the rest. A tick
 |---|---|
 | `pb:help` | This. Explain the process, bootstrap, the loop, skills, and queues |
 | `pb:status` | Summarise queue state, recommend the next skill |
+| `pb:queue` | Every ticket in one queue, one line each: its description and dependencies |
 | `pb:plan:break` | Break a written plan into dependency-linked tickets |
 | `pb:todo:break` | Break the project's todo list into dependency-linked tickets |
 | `pb:docs` | Write/update docs; queue tickets |

@@ -144,6 +144,7 @@ Rhythm: run `/pb:status`, run a skill, repeat. The developer drives that rhythm:
 | `pb:help` | Explain the process, bootstrap, the loop, skills, and queues |
 | `pb:status` | Summarise queue state, recommend next skill |
 | `pb:board` | Bare listing of every queue and its tickets (no narrative) |
+| `pb:queue` | Every ticket in one queue, one line each: its description and dependencies |
 | `pb:plan:break` | Break a written plan into dependency-linked tickets |
 | `pb:todo:break` | Break the project's todo list into dependency-linked tickets |
 | `pb:docs` | Write/update docs; queue tickets |

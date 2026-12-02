@@ -1,12 +1,44 @@
-// Shared ticket-reading helpers used by the board, the review snapshot, and the
-// review menu. `readTicket` is imported by review-snapshot.ts and
-// format-ticket-selection.ts; the board() report and CLI live in
-// ../board-tickets.ts.
+// Shared ticket-reading helpers used by the board, the queue listing, the
+// review snapshot, and the review menu. `readTicket` is imported by
+// review-snapshot.ts and format-ticket-selection.ts; the board() report and CLI
+// live in ../board-tickets.ts, and the queue listing in ../queue-tickets.ts.
 
-import { readFile } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 
 import { parseDependsOn, parsePriority } from "./ticket-meta";
+
+//
+// List the ticket directory names in a queue, sorted. Returns [] when the
+// queue directory does not exist. `recentFirst` orders by directory mtime
+// (newest first) for done/; otherwise the names are sorted by ID.
+//
+export async function listTicketIds(
+    queueDir: string,
+    recentFirst: boolean,
+): Promise<string[]> {
+    let entries;
+    try {
+        entries = await readdir(queueDir, { withFileTypes: true });
+    } catch {
+        return [];
+    }
+    const names = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+
+    if (!recentFirst) {
+        return names.sort();
+    }
+
+    const withTimes = await Promise.all(
+        names.map(async (name) => {
+            const { mtimeMs } = await stat(join(queueDir, name));
+            return { name, mtimeMs };
+        }),
+    );
+    return withTimes
+        .sort((a, b) => b.mtimeMs - a.mtimeMs)
+        .map((entry) => entry.name);
+}
 
 // Longest description kept, so each fits on one line of its own under the ticket
 // ID. Longer descriptions are cut to this many characters and end with an

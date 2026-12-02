@@ -2,6 +2,12 @@
 
 A chronological log of decisions about the Playbook process: what changed and why. Newest first. Each entry has a date, a one-line title, and a short "what / why" body. This is not a queue or a status file and it never tracks in-flight work; for that, run `/pb:status` (which summarises the live ticket queues) or `/pb:board`.
 
+## 2026-12-03: pb:queue lists a whole queue
+
+**What changed:** Added `/pb:queue <queue>`, backed by `scripts/queue-tickets.ts`. It lists every ticket in one queue, one line per ticket: the ID, the ticket's one-line description and the tickets it depends on. It has no display cap; `pb:board` keeps its five-ticket cap.
+
+**Why:** `pb:board` shows at most five tickets per queue, so a large queue could not be read in full. The developer asked for a command that lists a whole queue.
+
 ## 2026-12-02: pb:next runs at most Max parallel jobs tickets in parallel
 
 **What changed:** `config.md` holds the Playbook's global settings and sets Max parallel jobs to 2. `pb:next` keeps at most that many tickets in flight: `todo` and `in-progress` together never hold more, and no more than that many sub-agents run at once. `next-tickets.ts` reads the setting from `config.md`. The run still drains every queue: when a ticket leaves `in-progress/`, the next actionable `todo/` ticket is admitted on a later turn. Docs refer to the setting by name.

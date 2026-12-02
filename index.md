@@ -14,7 +14,7 @@ A compact orientation map: what lives where across the playbook and a project's 
 - [docs/decisions.md](docs/decisions.md): chronological log of decisions about the process (what changed and why), newest first.
 - [CLAUDE.md](CLAUDE.md): standing instructions, loaded when Claude Code launches from the playbook repo root.
 - [glossary.md](glossary.md): standard terminology.
-- [.claude/commands/pb/](.claude/commands/pb/): help, status, board, plan/break, docs, add, promote, rank, platforms, next, review, debug, customize, reset.
+- [.claude/commands/pb/](.claude/commands/pb/): help, status, board, queue, plan/break, docs, add, promote, rank, platforms, next, review, debug, customize, reset.
 - [.claude/commands/pb/bootstrap/](.claude/commands/pb/bootstrap/): new, existing. Run once per project (`pb:bootstrap:*`).
 - [.claude/commands/pb/next/](.claude/commands/pb/next/): preview. Says what `pb:next` would do without doing it (`pb:next:preview`).
 - [.claude/settings.json](.claude/settings.json): Claude Code settings for the playbook repo (permission prompts off).
