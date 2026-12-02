@@ -86,6 +86,12 @@ git config --global user.name "Your Name"
 git config --global user.email "you@example.com"
 ```
 
+## Configuration
+
+Global settings for the process live in [config.md](config.md) at the playbook root. Claude reads the file at session start, and `scripts/next-tickets.ts` reads it on every run.
+
+Change a setting by editing its Value cell in the settings table. The table lists every setting and what it controls. `Max parallel jobs` is the most tickets `/pb:next` keeps in flight at once, and the most sub-agents it runs at the same time. It is a whole number of at least 1, and the report stops with an error naming the file when the value cannot be used.
+
 ## Project Bootstrap
 
 Run the bootstrap once per project, on the host or in the VM. A project that has already been bootstrapped skips this entirely; open it and go straight to the loop with `/pb:status`.

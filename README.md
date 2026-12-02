@@ -43,6 +43,12 @@ cd playbook
 
 > **Your remotes are your responsibility.** Bootstrap scaffolds `project/` and `state/` as local git repos only. It does not create GitHub repos or push for you. Create a remote for each (the state repo too) and push periodically; Playbook won't do that for you. See [Moving to a new machine](#moving-to-a-new-machine) for what that costs you if you skip it.
 
+## Configuration
+
+Global settings for the process live in [config.md](config.md). Claude reads the file at session start, and the ticket report reads it on every run.
+
+Change a setting by editing its Value cell in the settings table. The table lists every setting and what it controls.
+
 ## Moving to a new machine
 
 Bootstrap runs once per project, ever. Setting the same project up again on a second machine is three clones, not a bootstrap: **do not** run `/pb:bootstrap:existing` again, it scaffolds over work you already have.
@@ -98,6 +104,7 @@ Both machines can now stay in step, because both clone from the same three remot
 ```bash
 playbook/
   CLAUDE.md   # Standing instructions, loaded when Claude Code launches from here.
+  config.md   # Global settings for the process.
   README.md
   handbook.md # The handbook. The full process written for humans.
   docs/
