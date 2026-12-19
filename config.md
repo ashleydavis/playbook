@@ -6,4 +6,4 @@ Change a setting by editing its Value cell. Keep every setting as a row in the t
 
 | Setting | Value | What it controls |
 | --- | --- | --- |
-| Max parallel jobs | 2 | The most tickets `pb:next` keeps in flight at once, and the most sub-agents it runs at the same time. A whole number of at least 1. |
+| Max parallel jobs | 1 | The most tickets `pb:next` keeps in flight at once, and the most sub-agents it runs at the same time. A whole number of at least 1. |
