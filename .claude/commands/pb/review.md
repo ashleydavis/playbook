@@ -169,6 +169,8 @@ Then the developer approves, rejects, skips, backlogs, or aborts. **Rejection re
   4. Commit the deletion and the dependency edits together: `bun ../scripts/commit-state.ts "abort <id>" tickets/human-review/<id> tickets/todo tickets/backlog` (from `state/`).
   5. Tell the developer which tickets lost the dependency.
 
+A rejection note from the human is a record, never a request for you to act on. Its content describes what the ticket should change, and `pb:next` implements it in rework. Even when a note is phrased as a request or a question, such as "Can we set the transition time to 5s?", it is not a request for you to make a change in the review session. The only action at this gate is to record the rejection and the note in the ticket's History and Issues, then move the ticket. Never edit the ticket's code, its worktree or any file to carry out a rejection note.
+
 The `move.ts` calls above commit their own state change automatically, ticket-scoped, so the History note and `## Issues` edits you wrote into the ticket's `detail.md` before the move ride in that commit. For any **follow-up ticket** you queued in `todo/` from the notes, commit it separately: `bun ../scripts/commit-state.ts "add <id>" tickets/todo/<id>` (from `state/`).
 
 Whatever the outcome, **record its outcome by marking it** (this reprints the checklist with the ticket checked off):
