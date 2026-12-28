@@ -2,6 +2,12 @@
 
 A chronological log of decisions about the Playbook process: what changed and why. Newest first. Each entry has a date, a one-line title, and a short "what / why" body. This is not a queue or a status file and it never tracks in-flight work; for that, run `/pb:status` (which summarises the live ticket queues) or `/pb:board`.
 
+## 2026-12-28: The review outcome is recorded in the ticket's detail.md History
+
+**What changed:** The ticket rule (`templates/state/tickets/CLAUDE.md`) said a ticket in `human-review/` is read-only except for writing the approve/reject outcome into `index.md`, while the `pb:review` skill writes the outcome into `detail.md` and never said what an approval records. The ticket rule now says the outcome is a dated entry appended to the ticket's `detail.md` History section, and `pb:review` gives the exact entry for an approval (`- <date>: Human review: APPROVED by the developer.`) and for a rejection (`- <date>: Human review: REJECTED by the developer: "<note>"`).
+
+**Why:** during a human review the two docs disagreed on where the outcome goes, and nothing said what an approval writes, so the review could not proceed on the process alone. The developer asked for the process to be fixed.
+
 ## 2026-12-03: pb:queue lists a whole queue
 
 **What changed:** Added `/pb:queue <queue>`, backed by `scripts/queue-tickets.ts`. It lists every ticket in one queue, one line per ticket: the ID, the ticket's one-line description and the tickets it depends on. It has no display cap; `pb:board` keeps its five-ticket cap.
