@@ -2,6 +2,12 @@
 
 A chronological log of decisions about the Playbook process: what changed and why. Newest first. Each entry has a date, a one-line title, and a short "what / why" body. This is not a queue or a status file and it never tracks in-flight work; for that, run `/pb:status` (which summarises the live ticket queues) or `/pb:board`.
 
+## 2026-12-30: pb:next checks for a running agent before starting one
+
+**What changed:** before `pb:next` starts any sub-agent, it lists the running sub-agents and checks that none is already working on the same ticket or the merge chain. When one is, it waits for that agent to return.
+
+**Why:** a run had two merge agents on the same ticket in the same worktree. The second noticed the first and stopped without changing anything, but the two could have overwritten each other's conflict resolutions. The instructions said to start one merge agent and never said to check for one already running. The developer asked for the check.
+
 ## 2026-12-30: Stages run individual tests as they work and all tests at the end
 
 **What changed:** `docs/process.md` has a Which tests to run section, and the ticket types, `pb:next` and the handbook follow it. The dev stage runs individual tests while it writes code and all tests at its end. Every other stage runs individual tests for its own changes and all tests when it checks everything. An investigation runs the fewest tests it needs. All tests are run the way the project's rules say to, and a check the project's own tooling skips as unchanged counts as passed. This replaces the rule that every check is always run fresh.

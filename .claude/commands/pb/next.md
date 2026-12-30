@@ -18,6 +18,7 @@ When `pb:next` is invoked, do nothing else: print this goal for the developer to
 ## Never run more agents at once than Max parallel jobs allows
 
 - Never run more sub-agents at the same time than the `Max parallel jobs` setting in [config.md](../../../config.md) allows, in any step and across all queues. Start the next one only when a running one returns. Agents build and test in parallel, so running more overloads the developer's computer.
+- Before starting any sub-agent, list the running sub-agents (`ListAgents`) and check that none is already working on the same ticket, or on the merge chain when starting a merge. When one is, wait for it to return instead of starting another: two agents in one worktree overwrite each other's work.
 
 ## Never stop while there is work
 
