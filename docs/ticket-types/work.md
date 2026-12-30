@@ -14,14 +14,15 @@ Every stage here also makes failing tests pass by fixing the code or the tests p
 - Writes unit tests for 100% coverage of every source file the branch adds or changes, plus smoke tests, e2e tests or both for the behaviour.
 - Updates the docs the change affects, ticking the matching acceptance criteria in the spec and testing manual where the project keeps them.
 - Captures the UI screenshots and writes `acceptance-check.md` (see Verification and Evidence).
-- Stops only when every test passes.
+- While writing code, runs individual tests: the ones its changes affect and the new ones it is writing.
+- At the end, runs all tests the way the project's rules say to, and stops only when every test passes.
 - Never runs `git`.
 
 ## Test
 
-- Runs every check the project defines (compile, lint, format, unit, smoke, e2e and any other).
-- Fixes every failure properly.
-- Stops only when every check legitimately passes.
+- Runs all tests the way the project's rules say to.
+- Fixes every failure properly, running individual tests for each fix, then runs all tests again.
+- Stops only when every test legitimately passes.
 - Never runs `git`.
 
 ## Rules check
@@ -29,14 +30,14 @@ Every stage here also makes failing tests pass by fixing the code or the tests p
 - Checks every rule, one by one, in each file in `project/docs/rules/`, every `CLAUDE.md` in a directory the branch touches, `documentation.md` and each global coding rule file that applies to this project, against every file the branch adds or changes, shell scripts and docs included.
 - Checks unit test coverage is 100% for every source file the branch adds or changes, including files no test imports. Smoke tests never count.
 - Checks every change is needed by the ticket, and removes any that is not (committed evidence-collection code especially).
-- Fixes every breach.
-- Runs every test and stops only when all pass.
+- Fixes every breach, running individual tests for each fix.
+- Runs all tests the way the project's rules say to, and stops only when all pass.
 - Never runs `git`.
 
 ## Commit
 
-- Runs every check one final time.
-- If any fails, fixes it properly and runs every check again until all pass.
+- Runs all tests one final time, the way the project's rules say to.
+- If any fails, fixes it properly, running individual tests for the fix, then runs all tests again until all pass.
 - Checks the commit title and description against the commit template and the rules, because a commit is never amended or rewritten.
 - Runs `git` only to commit.
 - Commits only the changes that implement the ticket, in one commit. If the pre-commit hook refuses it, fixes the fault and commits again.

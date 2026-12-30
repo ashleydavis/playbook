@@ -8,6 +8,7 @@ A Debug ticket is a throwaway investigation: it finds the root cause of a bug an
 - Creates `evidence/implementation-N/` (N one more than the highest existing).
 - Reads the error in full, reproduces the failure consistently and captures the reproduction.
 - Reviews recent changes and traces the data flow backward to where the problem starts.
+- Runs the fewest tests the investigation needs: individual tests for the area or issue, never all tests.
 - Finds similar working code in the codebase, compares it with the broken code line by line and lists every difference and the assumptions each side makes.
 - States a specific theory of the root cause and tests it with throwaway experiments, one variable at a time. Confirms it, or discards it and forms a new one.
 - When three or more theories fail, records in History that the design is likely wrong rather than a single line, and keeps going.

@@ -13,6 +13,7 @@ To give a type its own stages, add a file for it with one `## <stage>` heading p
 
 - Reads the ticket (`index.md` and `detail.md`) and Verification and Evidence in the [pb:next](../../.claude/commands/pb/next.md) skill before it starts.
 - Captures what it runs to the ticket's latest `evidence/implementation-N/`, and re-captures any earlier evidence its own changes make stale.
+- Runs tests as [Which tests to run](../process.md#which-tests-to-run) says: individual tests for its own changes and investigations, and all tests, the way the project's rules say to, when it checks everything.
 - Records in the ticket's History each fault it fixed and each decision it made.
 - Leaves no process running (see Agent cleanup in the [pb:next](../../.claude/commands/pb/next.md) skill).
 - Never runs `git`. The one exception is a Commit stage, which runs `git` only to commit.

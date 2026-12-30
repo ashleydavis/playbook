@@ -99,6 +99,7 @@ In the project repo (`project/`):
 - Refuse to implement a ticket with no acceptance criteria.
 - A Test Plan is required. For tickets with no testable behaviour, use `N/A: <reason>` with a Manual Verification section. Nothing reaches `merge-queue/` without a check.
 - Dependent tickets cannot start until their dependencies are merged.
+- Add a dependency only when the ticket cannot be built or tested without something the other ticket creates, renames, moves or restructures. Changing the same code is never a reason: tickets run in parallel and merge conflicts are resolved on the merge train.
 - A human rejection: notes are appended to History and the ticket returns to `todo/` for rework.
 - A ticket's `**Type:**` picks its in-progress stages (see **In-progress stages**).
 
@@ -197,28 +198,41 @@ A ticket in `in-progress/` goes through the stages listed for its type in [ticke
 
 `dev` → `test` → `rules check` → `commit`
 
-- **Dev** writes the code, tests (unit tests for 100% coverage, plus smoke tests, e2e tests or both) and docs, following the rules, until every test passes.
-- **Test** runs every check and fixes any failure properly, until every check passes.
-- **Rules check** checks every rule that applies, fixes every breach, and runs the tests until they pass.
-- **Commit** runs every check one final time, fixes any failure, commits and moves the ticket to `human-review/`.
+- **Dev** writes the code, tests (unit tests for 100% coverage, plus smoke tests, e2e tests or both) and docs, following the rules. It runs individual tests as it works, then all tests at the end, until every test passes.
+- **Test** runs all tests and fixes any failure properly, until every test passes.
+- **Rules check** checks every rule that applies, fixes every breach, and runs all tests until they pass.
+- **Commit** runs all tests one final time, fixes any failure, commits and moves the ticket to `human-review/`.
 
 A Debug ticket instead runs `investigate` → `prove root cause` ([debug.md](ticket-types/debug.md)) and ends in `done/` with a new Fix ticket. No stage sends the ticket back, so a ticket never goes round a loop between stages.
 
 **UI changes always need screenshots.** Any change with an observable effect on the UI is never committed unless the evidence includes screenshots of every affected state, in light **and** dark when the app has a light/dark mode setting. An app with no such setting is screenshotted once, in the mode it shows by default, and that is not a missing screenshot. This explicitly includes a **removal**: deleting or hiding a view, page, component, or nav entry is a UI change, and its affected state is the *resulting* UI (e.g. the navigation without the deleted entry, the surviving pages still working). "There is nothing to capture because it was deleted" is not an acceptable reason, capture the after-state. The screenshots must live in the **latest** `implementation-N/` and be **captured fresh from that pass's code**: a re-implementation re-captures every required screenshot against its own commit, and copying or carrying them forward from an earlier pass is never allowed, even when the pass "alters no pixel" (see "Each pass is self-proving"). Evidence from a previous version of the code does not prove the current code.
+
+## Which tests to run
+
+- **Individual tests:** while working, run only the tests a change affects and the tests being written.
+- **All tests:** when checking everything, run all the tests the way the project's rules say to (`project/docs/rules/` and the project's `CLAUDE.md`). A check the project's own tooling skips, because no file it watches changed since it last passed, counts as passed. Never force it to run.
+
+| When | What to run |
+| --- | --- |
+| Dev stage, while writing code | Individual tests |
+| Dev stage, at the end | All tests |
+| Any other stage, after making a change | Individual tests for that change |
+| Any other stage, checking everything | All tests |
+| Investigating a failure or an issue | The fewest individual tests that cover the area or issue |
 
 ## Verification and evidence
 
 Never claim a check passes on confidence. Before claiming, every agent at every stage:
 
 1. **Identify** the exact command that proves the claim.
-2. **Run** it fresh (never reuse a prior or cached run).
+2. **Run** it on the code as it stands. When all tests are run, the project's own tooling decides which checks need to run (see Which tests to run).
 3. **Read** the full output, including exit code and failure count.
 4. **Confirm** the output supports the claim.
 5. **Capture** the output to the current pass's evidence subdir (`evidence/implementation-N/` while implementing), then claim and point at it.
 
 For a judgement check there is no command: the agent reads the rule and the code in place of steps 1-3, and captures its written assessment (rule named, verdict, reasoning) as the evidence.
 
-Confidence is not evidence: no claim of pass without a fresh run captured to `evidence/`. Passing earlier ≠ passing now; a sub-agent's report ≠ a verified result. Evidence (`unit.txt`, `smoke.txt`, `e2e.txt`, `screenshots/`, transcripts) travels in the ticket directory and is required by a ticket's completion criteria before a ticket moves on.
+Confidence is not evidence: no claim of pass without the output of a run on the code as it stands, captured to `evidence/`. A pass before the code changed ≠ passing now; a sub-agent's report ≠ a verified result. Evidence (`unit.txt`, `smoke.txt`, `e2e.txt`, `screenshots/`, transcripts) travels in the ticket directory and is required by a ticket's completion criteria before a ticket moves on.
 
 **One evidence subdir per pass.** Each implement pass captures into its own numbered subdir, so the history of every pass is preserved rather than overwritten:
 

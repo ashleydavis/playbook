@@ -15,7 +15,7 @@ Follow the project's [output format](../../../docs/output-format.md) (load it on
 
 ## Steps
 
-1. Ask the developer for the ticket's details: description, acceptance criteria, test plan, **implementation notes** (how to build it: approach, constraints, files likely involved, gotchas), **testing notes** (how to test it: what to verify, edge cases, manual steps, data or fixtures needed), dependencies, type, optional priority (default `100`), and which platforms it can run on (`linux`, `darwin`, `win32`, comma-separated; default `any`). Implementation notes and testing notes are captured when the developer has something to add; leave them empty if they do not.
+1. Ask the developer for the ticket's details: description, acceptance criteria, test plan, **implementation notes** (how to build it: approach, constraints, files likely involved, gotchas), **testing notes** (how to test it: what to verify, edge cases, manual steps, data or fixtures needed), dependencies, type, optional priority (default `100`), and which platforms it can run on (`linux`, `darwin`, `win32`, comma-separated; default `any`). Implementation notes and testing notes are captured when the developer has something to add; leave them empty if they do not. Add a dependency only when the ticket cannot be built or tested without something the other ticket creates, renames, moves or restructures. Changing the same code is never a reason: tickets run in parallel and merge conflicts are resolved on the merge train.
 2. Ask where the ticket should go (no default, do not create until the developer picks):
    ```
    Where should this ticket go?

@@ -2,6 +2,18 @@
 
 A chronological log of decisions about the Playbook process: what changed and why. Newest first. Each entry has a date, a one-line title, and a short "what / why" body. This is not a queue or a status file and it never tracks in-flight work; for that, run `/pb:status` (which summarises the live ticket queues) or `/pb:board`.
 
+## 2026-12-30: Stages run individual tests as they work and all tests at the end
+
+**What changed:** `docs/process.md` has a Which tests to run section, and the ticket types, `pb:next` and the handbook follow it. The dev stage runs individual tests while it writes code and all tests at its end. Every other stage runs individual tests for its own changes and all tests when it checks everything. An investigation runs the fewest tests it needs. All tests are run the way the project's rules say to, and a check the project's own tooling skips as unchanged counts as passed. This replaces the rule that every check is always run fresh.
+
+**Why:** every stage re-ran every check even when no code had changed since it last passed, which overrode project tooling built to skip unchanged checks and made slow suites most of a ticket's time. Playbook names no script, because each project defines how its own tests are run. The developer set out these rules.
+
+## 2026-12-30: Changing the same code is never a reason for a dependency
+
+**What changed:** `docs/process.md`, the handbook, `pb:add` and `pb:docs` say when a ticket may depend on another: only when it cannot be built or tested without something the other ticket creates, renames, moves or restructures. Changing the same code is never a reason. `pb:plan:break` and `pb:todo:break` had this rule already.
+
+**Why:** `pb:add` had no rule on dependencies, so a new ticket was made to wait for another only because both changed the same code. That held up work that could have run in parallel, to avoid conflicts the merge train resolves anyway. The developer rejected the dependency and asked for the rule.
+
 ## 2026-12-28: The review outcome is recorded in the ticket's detail.md History
 
 **What changed:** The ticket rule (`templates/state/tickets/CLAUDE.md`) said a ticket in `human-review/` is read-only except for writing the approve/reject outcome into `index.md`, while the `pb:review` skill writes the outcome into `detail.md` and never said what an approval records. The ticket rule now says the outcome is a dated entry appended to the ticket's `detail.md` History section, and `pb:review` gives the exact entry for an approval (`- <date>: Human review: APPROVED by the developer.`) and for a rejection (`- <date>: Human review: REJECTED by the developer: "<note>"`).

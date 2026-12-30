@@ -544,6 +544,7 @@ Rules:
 - Each ticket gets an ID of the form `{feature-id}-{n}`, where `n` increments per feature. Tickets not tied to a feature use a catch-all ID prefix like `chore`, `fix`, `misc` `infra` or whatever you want.
 - Where possible, number `n` in order of execution, so a dependent ticket gets a higher number than the tickets it depends on. The number is only a hint at reading order; `**Depends on:**` is what actually gates execution.
 - Dependencies reference other ticket IDs. Dependent tickets cannot be started until their dependencies are merged.
+- Add a dependency only when the ticket cannot be built or tested without something the other ticket creates, renames, moves or restructures. Changing the same code is never a reason: tickets run in parallel and merge conflicts are resolved on the merge train.
 - A human rejection: its feedback is appended to the History section in `detail.md` and the ticket returns to `todo/` for rework.
 
 ## Commit Format
@@ -616,23 +617,25 @@ Whatever its kind, every check result carries the same fields, so deterministic 
 
 A ticket in `in-progress/` goes through the stages for its type, in order, each run by its own sub-agent in the ticket's worktree. Each type's stages and their instructions are in a file in [docs/ticket-types/](docs/ticket-types/), and the default type is Work: a Fix ticket, and any type with no file of its own, uses [work.md](docs/ticket-types/work.md). The Work stages end with the ticket in `human-review/`:
 
-- **Dev** writes the code, tests (unit tests for 100% coverage, plus smoke tests, e2e tests or both) and docs, following the rules, until every test passes. It does not commit.
-- **Test** runs every check and fixes any failure properly (no skipped, deleted or loosened tests), until every check passes. It does not commit.
-- **Rules check** checks every rule that applies, fixes every breach, and runs the tests until they pass. It does not commit.
-- **Commit** runs every check one final time, fixes any failure, commits and moves the ticket to `human-review/`.
+- **Dev** writes the code, tests (unit tests for 100% coverage, plus smoke tests, e2e tests or both) and docs, following the rules. It runs individual tests as it works, then all tests at the end, until every test passes. It does not commit.
+- **Test** runs all tests and fixes any failure properly (no skipped, deleted or loosened tests), until every test passes. It does not commit.
+- **Rules check** checks every rule that applies, fixes every breach, and runs all tests until they pass. It does not commit.
+- **Commit** runs all tests one final time, fixes any failure, commits and moves the ticket to `human-review/`.
 
 A Debug ticket instead runs investigate then prove root cause ([debug.md](docs/ticket-types/debug.md)) and ends in `done/` with a new Fix ticket. No stage sends the ticket back to an earlier one, so a ticket never goes round a loop between stages.
 
+Stages run individual tests while they work and all tests, the way the project's rules say to, when they check everything. See [Which tests to run](docs/process.md#which-tests-to-run).
+
 ## Verification and Evidence
 
-A claim of "done" must be supported by evidence. Before any agent claims a check passes, it runs the check fresh, reads the full output, and saves that output as a file. A ticket's completion criteria require the file to exist, so completion cannot be claimed on confidence alone.
+A claim of "done" must be supported by evidence. Before any agent claims a check passes, it runs the check on the code as it stands, reads the full output, and saves that output as a file. A ticket's completion criteria require the file to exist, so completion cannot be claimed on confidence alone.
 
 ### The verification rule
 
 Every agent, at every stage, follows the same sequence before claiming a check passes:
 
 1. **Identify** the exact command that proves the claim.
-2. **Run** it fresh. Never reuse an earlier run or a cached result.
+2. **Run** it on the code as it stands. When all tests are run, the project's own tooling decides which checks need to run.
 3. **Read** the full output, including the exit code and any failure count.
 4. **Confirm** the output actually supports the claim.
 5. **Capture** the output to the evidence store (below), then claim the result and point at the evidence.
