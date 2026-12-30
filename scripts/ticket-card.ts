@@ -187,8 +187,10 @@ async function passResults(
     return results;
 }
 
-// Best-effort: the ticket's changed files vs main, read from the project repo's
-// ticket branch (`worktrees/<id>`). Using the branch, not the worktree
+// Best-effort: the ticket's changed files vs the branch the main checkout
+// (`project/`) has checked out, whatever it is called, because setup-ticket.ts
+// starts tickets from it and merge-ticket.ts lands them on it. Read from the
+// project repo's ticket branch (`worktrees/<id>`). Using the branch, not the worktree
 // directory, survives a torn-down or relocated worktree. Returns
 // { files, known: false } when git, the project repo, or the branch is absent.
 async function changedFiles(
@@ -200,7 +202,7 @@ async function changedFiles(
         await stat(project);
         const { stdout: diff } = await run(
             "git",
-            ["-C", project, "diff", "--name-only", `main...${branch}`],
+            ["-C", project, "diff", "--name-only", `HEAD...${branch}`],
             { timeout: 10000 },
         );
         let commit: string | null = null;
@@ -227,7 +229,7 @@ async function changedFiles(
 // Best-effort: resolve the ticket's worktree (`project/worktrees/<id>`) and its
 // checked-out HEAD, and confirm that HEAD matches the branch tip the card
 // reports as `commit`. This is the code the reviewer must run/launch/diff; the
-// `project/` checkout is `main` and lacks the ticket's changes. Never throws:
+// `project/` checkout lacks the ticket's changes. Never throws:
 // a missing worktree or absent git degrades to { path: null, head: null,
 // headMatchesCommit: false }, which the card renders as a loud warning.
 async function worktreeInfo(

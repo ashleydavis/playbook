@@ -54,8 +54,33 @@ grep -q 'Screenshots: 2' <<<"$output" || fail "screenshot count missing in: $out
 grep -q 'WARNING: no worktree found at project/worktrees/a-1' <<<"$output" || fail "missing-worktree warning missing in: $output"
 grep -q 'Inspect menu:' <<<"$output" || fail "inspect menu missing in: $output"
 
+# The changed files are the ticket's own, compared with the branch the main
+# checkout has checked out. Here that is `work`, which is one commit ahead of
+# `main`, so comparing with `main` would count work.txt too.
+PROJECT="$FIXTURE/project"
+project_git() {
+    git -C "$PROJECT" -c user.name=smoke -c user.email=smoke@example.com "$@" > /dev/null
+}
+commit_file() {
+    echo "$1" > "$PROJECT/$1"
+    project_git add "$1"
+    project_git commit -m "Add $1"
+}
+mkdir -p "$PROJECT"
+project_git init -b main
+commit_file base.txt
+project_git checkout -b work
+commit_file work.txt
+project_git checkout -b worktrees/a-1
+commit_file ticket.txt
+project_git checkout work
+mkdir -p "$FIXTURE/state"
+mv "$FIXTURE/tickets" "$FIXTURE/state/tickets"
+output="$(cd "$FIXTURE/state" && bun "$CARD" a-1)"
+grep -q 'Changed files: 1 (1 code, 0 docs)' <<<"$output" || fail "changed files not compared with the checked-out branch in: $output"
+
 # Error path: a missing id must exit non-zero.
-if ( cd "$FIXTURE" && bun "$CARD" ) > /dev/null 2>&1; then
+if ( cd "$FIXTURE/state" && bun "$CARD" ) > /dev/null 2>&1; then
     fail "ticket-card should have exited non-zero with no id"
 fi
 
