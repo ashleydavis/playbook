@@ -333,7 +333,7 @@ Turns a written plan (in `project/docs/plans/new/`) into dependency-ordered tick
 
 ### pb:todo:break
 
-Turns the project's running todo list into tickets in `state/tickets/todo/` or `backlog/` (the skill asks once per batch). Finds the source in the project repo, in order: `todo.md`, then `todos.md`, then a Todo/Todos section in `readme.md`. Each item becomes its own ticket, independent by default, with its acceptance criteria and test plan derived from the item plus the affected feature's spec and testing manual; investigation items become `Debug` tickets and open questions are surfaced for the developer rather than ticketed. The lightweight counterpart to `pb:plan:break`. See [.claude/commands/pb/todo/break.md](.claude/commands/pb/todo/break.md).
+Turns the project's running todo list into tickets in `state/tickets/todo/` or `backlog/` (the skill asks once per batch). Finds the source in the project repo, in order: `todo.md`, then `todos.md`, then a Todo/Todos section in `readme.md`. Each item becomes its own ticket, independent by default, with its acceptance criteria and test plan derived from the item plus the affected feature's spec and testing manual; an item becomes a `Debug` ticket only when its text asks for one, and open questions are surfaced for the developer rather than ticketed. The lightweight counterpart to `pb:plan:break`. See [.claude/commands/pb/todo/break.md](.claude/commands/pb/todo/break.md).
 
 ### pb:docs
 

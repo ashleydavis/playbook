@@ -2,6 +2,12 @@
 
 A chronological log of decisions about the Playbook process: what changed and why. Newest first. Each entry has a date, a one-line title, and a short "what / why" body. This is not a queue or a status file and it never tracks in-flight work; for that, run `/pb:status` (which summarises the live ticket queues) or `/pb:board`.
 
+## 2026-12-31: pb:todo:break makes a Debug ticket only when the item asks for one
+
+**What changed:** `pb:todo:break` turns a todo item about a fault with an unknown cause into a Fix ticket, whose acceptance criteria are to reproduce the fault, prove its cause and fix it. It makes a Debug ticket only when the item's text specifically asks for one.
+
+**Why:** the command made a Debug ticket for every item whose cause was unknown, so a fault the developer wanted fixed needed a second ticket before any fix. The developer asked for the change.
+
 ## 2026-12-30: pb:next checks for a running agent before starting one
 
 **What changed:** before `pb:next` starts any sub-agent, it lists the running sub-agents and checks that none is already working on the same ticket or the merge chain. When one is, it waits for that agent to return.
