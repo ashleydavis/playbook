@@ -13,9 +13,9 @@
 //     --prompt '...'                                         # render
 //   bun ../scripts/format-ticket-selection.ts ... --mark <id> --outcome approved
 //
-// The review snapshot is git-ignored and timestamped on every write, so a fresh
-// start-review.ts always begins with every box unchecked and a stale snapshot is
-// rebuilt automatically. It writes to a fixed default location that
+// The review snapshot is git-ignored and lasts for the whole review, however long
+// that takes. Only this script builds one, and it always begins with every box
+// unchecked. It writes to a fixed default location that
 // format-ticket-selection.ts reads back on its own, so this script confirms the
 // snapshot was built (or reports an empty queue) without printing its path;
 // render the initial menu with format-ticket-selection.ts.

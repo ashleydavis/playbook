@@ -50,9 +50,6 @@ fi
 if grep -q '\[ \]' <<<"$start_out"; then
     fail "start-review printed a checklist (it should only confirm the build): $start_out"
 fi
-if ! grep -q '"updatedAt"' "$SNAPSHOT"; then
-    fail "review snapshot has no updatedAt timestamp"
-fi
 
 # --- print a ticket's card on demand (ticket-card.ts, not the snapshot) -------
 card_out="$( cd "$FIXTURE" && bun "$CARD" alpha-1 2>/dev/null )"
@@ -95,28 +92,15 @@ if ! grep -q '\[ \] 2\. beta-1' <<<"$gone_out"; then
     fail "remaining ticket lost its fixed number: $gone_out"
 fi
 
-# --- staleness: an old stamp forces a rebuild from the live queue -------------
-# Backdate the stamp well past the threshold and rebuild with a 1s max age.
-python3 - "$SNAPSHOT" <<'PY' 2>/dev/null || sed -i 's/"updatedAt": "[^"]*"/"updatedAt": "2000-01-01T00:00:00.000Z"/' "$SNAPSHOT"
-import json, sys
-p = sys.argv[1]
-d = json.load(open(p))
-d["updatedAt"] = "2000-01-01T00:00:00.000Z"
-json.dump(d, open(p, "w"))
-PY
-stale_err="$( cd "$FIXTURE" && bun "$FMT" --mode pick-one-loop --queue human-review \
-    --max-age 1 --prompt "$PROMPT" 2>&1 >/dev/null )"
-if ! grep -qi 'stale' <<<"$stale_err"; then
-    fail "stale snapshot was not rebuilt (no notice): $stale_err"
+# --- the review never expires: an old snapshot keeps its rows and numbers ------
+touch -d '2000-01-01' "$SNAPSHOT"
+old_out="$( cd "$FIXTURE" && bun "$FMT" --mode pick-one-loop --queue human-review \
+    --mark beta-1 --outcome skipped --prompt "$PROMPT" 2>/dev/null )"
+if ! grep -q '\[x\] 1\. alpha-1.*(approved)' <<<"$old_out"; then
+    fail "an old snapshot lost its resolved ticket: $old_out"
 fi
-stale_out="$( cd "$FIXTURE" && bun "$FMT" --mode pick-one-loop --queue human-review \
-    --max-age 999999 --prompt "$PROMPT" 2>/dev/null )"
-# After the rebuild the queue holds only beta-1, and the stale (approved) row is gone.
-if grep -q 'alpha-1' <<<"$stale_out"; then
-    fail "rebuilt snapshot still carries the departed alpha-1: $stale_out"
-fi
-if ! grep -q '\[ \] 1\. beta-1' <<<"$stale_out"; then
-    fail "rebuilt snapshot missing the live beta-1: $stale_out"
+if ! grep -q '\[x\] 2\. beta-1.*(skipped)' <<<"$old_out"; then
+    fail "an old snapshot lost its numbering: $old_out"
 fi
 
 if [[ "$failures" -eq 0 ]]; then

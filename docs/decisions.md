@@ -2,6 +2,36 @@
 
 A chronological log of decisions about the Playbook process: what changed and why. Newest first. Each entry has a date, a one-line title, and a short "what / why" body. This is not a queue or a status file and it never tracks in-flight work; for that, run `/pb:status` (which summarises the live ticket queues) or `/pb:board`.
 
+## 2027-01-01: pb:review no longer lists the screenshots it opens
+
+**What changed:** when the developer picks "Show the screenshots", `pb:review` opens every screenshot and prints one line with the count and the screenshots directory. It names a screenshot only when it failed to open.
+
+**Why:** a ticket with more than a hundred screenshots filled the reply with their paths, while the developer already had the images open. The developer asked for the list to go.
+
+## 2027-01-01: pb:review never evaluates a ticket
+
+**What changed:** on selecting a ticket, `pb:review` prints its human rejections and its card, with no findings or concerns of its own. `docs/process.md` says that `acceptance-check.md` is the record of whether the acceptance criteria are met, not the boxes in the ticket's `detail.md`.
+
+**Why:** a review reported a ticket's unticked boxes as a problem when its `acceptance-check.md` recorded every criterion as met. The developer said that the review's own evaluation does not help and adds confusion.
+
+## 2027-01-01: The review list never expires
+
+**What changed:** the review snapshot has no time limit. `format-ticket-selection.ts` no longer rebuilds it, and the `--max-age` option and the `updatedAt` stamp are gone. Only `start-review.ts`, which `pb:review` runs once at its start, builds a new one.
+
+**Why:** a snapshot untouched for six hours was rebuilt from the live queue. A review that ran overnight was renumbered part way through and its resolved tickets dropped off the list. The developer asked for the list never to expire.
+
+## 2027-01-01: Every decision about a ticket is made when it is created
+
+**What changed:** `docs/process.md` has a Decisions section. The skills that create tickets (`pb:add`, `pb:todo:break`, `pb:plan:break` and `pb:docs`) check each ticket against the project's rules and style guides, ask the developer about every open choice and write the answers into the ticket. `pb:next` stages settle anything the ticket does not cover and never leave a question behind. `pb:review` never asks for a decision: the developer inspects the work and approves or rejects it.
+
+**Why:** a ticket reached review with a "for the developer to decide" note in its History, and the review passed it on as questions. One was about something the style guide called for and the ticket did not mention, which should have been settled when the ticket was created. The developer said that all decisions are made when tickets are created.
+
+## 2026-12-31: The pb:next parent gives sub-agents only the instructions the process requires
+
+**What changed:** `pb:next` says what a sub-agent's prompt holds: the ticket, its worktree and ticket directory, and the process docs or completion criteria to follow. The parent never adds instructions of its own.
+
+**Why:** during a run the parent added its own checks and limits to the stage prompts. One of them led a test stage to make a change that no process doc had asked for. The developer said that giving sub-agents such instructions is not the parent's job.
+
 ## 2026-12-31: pb:todo:break makes a Debug ticket only when the item asks for one
 
 **What changed:** `pb:todo:break` turns a todo item about a fault with an unknown cause into a Fix ticket, whose acceptance criteria are to reproduce the fault, prove its cause and fix it. It makes a Debug ticket only when the item's text specifically asks for one.

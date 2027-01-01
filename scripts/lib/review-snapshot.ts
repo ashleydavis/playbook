@@ -1,7 +1,7 @@
 // Shared review-snapshot builders: snapshot a queue into checklist rows and
-// stamp/write the snapshot. `buildSnapshot` and `writeSnapshot` are imported by
-// both start-review.ts and format-ticket-selection.ts. The read/staleness/mark
-// helpers that only one caller uses stay in ../review-snapshot.ts.
+// write the snapshot. start-review.ts builds and writes it, and
+// format-ticket-selection.ts writes it after marking a row. The read/mark helpers
+// that only one caller uses stay in ../review-snapshot.ts.
 //
 // The review snapshot is the source of truth for the pb:review checklist AND a
 // render cache: a snapshot of the human-review/ queue whose order fixes the
@@ -27,11 +27,9 @@ export interface SnapshotEntry {
     card?: TicketCard;
 }
 
-// The on-disk review snapshot. `updatedAt` is an ISO-8601 stamp refreshed on
-// every write so staleness can be measured.
+// The on-disk review snapshot.
 export interface ReviewSnapshot {
     queue: string;
-    updatedAt: string;
     tickets: SnapshotEntry[];
 }
 
@@ -77,26 +75,22 @@ export async function snapshotQueue(
     return rows;
 }
 
-// Build a fresh review snapshot (snapshot + current stamp) for a queue.
+// Build a fresh review snapshot for a queue.
 export async function buildSnapshot(
     ticketsDir: string,
     queue: string,
-    nowMs: number = Date.now(),
 ): Promise<ReviewSnapshot> {
     return {
         queue,
-        updatedAt: new Date(nowMs).toISOString(),
         tickets: await snapshotQueue(ticketsDir, queue),
     };
 }
 
-// Write the snapshot, stamping `updatedAt` to now. Every update goes through
-// here so the stamp is always current.
+// Write the snapshot. Every update goes through here so the file always has the
+// same layout.
 export async function writeSnapshot(
     path: string,
     snapshot: ReviewSnapshot,
-    nowMs: number = Date.now(),
 ): Promise<void> {
-    snapshot.updatedAt = new Date(nowMs).toISOString();
     await writeFile(path, JSON.stringify(snapshot, null, 2) + "\n");
 }

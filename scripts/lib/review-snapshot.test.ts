@@ -48,29 +48,23 @@ describe("snapshotQueue / buildSnapshot", () => {
         expect(rows.every((r) => r.card !== undefined)).toBe(true);
     });
 
-    test("buildSnapshot stamps updatedAt from the supplied clock", async () => {
-        const at = Date.parse("2026-06-22T10:00:00.000Z");
-        const snapshot = await buildSnapshot(ticketsDir, "human-review", at);
-        expect(snapshot.updatedAt).toBe("2026-06-22T10:00:00.000Z");
+    test("buildSnapshot records the queue and its tickets", async () => {
+        const snapshot = await buildSnapshot(ticketsDir, "human-review");
         expect(snapshot.queue).toBe("human-review");
         expect(snapshot.tickets).toHaveLength(2);
     });
 });
 
 describe("writeSnapshot", () => {
-    test("stamps updatedAt from the supplied clock and writes readable JSON", async () => {
-        const at = Date.parse("2026-06-22T10:00:00.000Z");
+    test("writes readable JSON", async () => {
         const path = join(dir, "snap.json");
         const snapshot = {
             queue: "human-review",
-            updatedAt: "stale",
             tickets: [{ id: "a-1", description: "first" }],
         };
-        await writeSnapshot(path, snapshot, at);
-        // Mutates the stamp in place.
-        expect(snapshot.updatedAt).toBe("2026-06-22T10:00:00.000Z");
+        await writeSnapshot(path, snapshot);
         const onDisk = JSON.parse(await readFile(path, "utf8"));
-        expect(onDisk.updatedAt).toBe("2026-06-22T10:00:00.000Z");
+        expect(onDisk).toEqual(snapshot);
         expect(onDisk.tickets[0].id).toBe("a-1");
     });
 });

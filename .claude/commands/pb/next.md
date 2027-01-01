@@ -24,10 +24,13 @@ When `pb:next` is invoked, do nothing else: print this goal for the developer to
 
 - Under the goal, the run never stops until forward progress is exhausted (Step 1). It never stops to ask the developer a question or for a decision.
 - A sub-agent that returns with a question, a request for a decision or a claim that it is blocked has not finished. The parent sends it back to decide for itself or unblock itself, and to record the decision or how it unblocked itself in the ticket's History and in its commit message.
+- Every decision that needs the developer was made when the ticket was created (see [Decisions](../../../docs/process.md#decisions)). No sub-agent leaves a question, an option to choose or a "for the developer to decide" note in the ticket, the evidence, the commit message or its report. The run report never asks the developer for a decision either.
 
 Each ticket passes through stages: implement (the stages for its ticket type, see **In-progress stages**) and merge. The parent agent does none of this work itself. For each ticket at each stage it spawns a sub-agent, started with its working directory set to that ticket's worktree so it cannot touch the main project repo by accident. The sub-agent moves the ticket directory itself with `bun ../scripts/move.ts <id> <target-queue>` (run from `state/`) when its ticket completion criteria are met.
 
 The parent never reads, checks or judges a ticket's evidence. That is the stages' job and the developer's in `pb:review`.
+
+It is not the parent's job to give sub-agents instructions of its own. A sub-agent's prompt holds only what these steps require: the ticket, its worktree and ticket directory, and the process docs or completion criteria to follow. The parent never adds extra checks, limits, warnings, decisions or findings from an earlier stage's report. An earlier stage records what matters in the ticket, where the next stage reads it.
 
 Every check a sub-agent runs follows the verification rule: run on the code as it stands, in the foreground (never backgrounded to be woken later), read in full, and captured to the ticket's current evidence subdir (`implementation-N/` or `merge/`) before any pass is claimed.
 

@@ -5,7 +5,7 @@ description: "Invoke when there are tickets in human-review/ waiting for the dev
 
 # pb:review
 
-Walk the developer through the `human-review/` queue. This is the human approval gate: the one point in the loop where a person decides.
+Walk the developer through the `human-review/` queue. This is the human approval gate: the one point in the loop where a person approves or rejects the work.
 
 The developer drives this with a **review loop**: you show a numbered list of the reviewable tickets and ask which one to review, they select one, you walk them through it and resolve it, then you return to the same numbered list and question. Repeat until no reviewable tickets remain or the developer stops.
 
@@ -18,6 +18,22 @@ You drive the whole thing with three scripts, and never anything else:
 - `ticket-card.ts <id>` to get the selected ticket's summary card and inspect menu.
 
 The numbered list persists for the session: once started, its rows, their order, and their numbers are fixed and never renumber, and a resolved ticket stays on the list (checked, with its outcome) even after it leaves `human-review/`. The scripts handle all of that; you just run them and paste what they print.
+
+## Never ask for a decision
+
+Every decision about a ticket was made when it was created (see [Decisions](../../../docs/process.md#decisions)). The developer is here to inspect finished work and approve or reject it, nothing else.
+
+- Never ask the developer to choose an option, settle an open point or approve a value, and never offer to queue a follow-up ticket for one.
+- When a ticket's History holds a question or a "for the developer to decide" note, never pass it on.
+- The only things to ask for are which ticket to review, which inspect option to run, the outcome and the note a rejection requires.
+
+## Never evaluate the ticket
+
+Your evaluation of a ticket is not required and not wanted. It adds confusion and does not help the developer, who does the evaluating. On selecting a ticket, print its human rejections and its card, and nothing of your own.
+
+- Never add findings, concerns, warnings about quality or a view on whether the work is complete. The one exception is the card's own worktree warning.
+- Never look for problems in the ticket, its History, its evidence or its code unless the developer asks a question that needs it.
+- Whether the acceptance criteria are met is recorded in `acceptance-check.md`, in the ticket's latest `evidence/implementation-N/`. When the developer asks about the criteria, read it there. The boxes in the ticket's `detail.md` are not a record of what is met, so never mention them.
 
 ## Output style
 
@@ -61,7 +77,7 @@ Render the checklist with `format-ticket-selection.ts`. This is the **single ren
 
 `(cd state && bun ../scripts/format-ticket-selection.ts --mode pick-one-loop --queue human-review --prompt 'Which ticket do you want to review? (number, ticket ID, or stop)')`
 
-The script prints the checklist in a fixed order with fixed numbers (never reordered when items are checked off). See [docs/ticket-selection.md](../../../docs/ticket-selection.md) for the layout. If it prints a notice on stderr, ignore it and carry on with the reprinted list.
+The script prints the checklist in a fixed order with fixed numbers (never reordered when items are checked off). See [docs/ticket-selection.md](../../../docs/ticket-selection.md) for the layout. The list never expires: only `start-review.ts` builds a new one, so never run that again during a review.
 
 **Run `format-ticket-selection.ts` fresh and paste its exact output into your reply every single time you show the list, the first display and every reprint alike. The script does not show the checklist to the developer; you do.** Its output goes to the tool result (command output / terminal scrollback), which is not your message and the developer may never see it. To "show the list" you must copy the script's checklist into the body of your reply verbatim. **Hand-typing the checklist is never legal**: do not reconstruct it from memory, retype it, re-use a list you printed in an earlier turn, or replace it with a count or paraphrase like "7 tickets in human-review". The numbered list itself is the menu the developer acts on, so it must appear in full. Tickets move between turns (e.g. a rejection in another session), so a remembered list silently misrepresents the queue; the only trustworthy list is the one the script just printed.
 
@@ -121,7 +137,7 @@ For the chosen ticket:
 
    **Showing means pasting into your reply (mandatory, applies to every "show" pick and to any ad-hoc "show me ..." the developer types).** When the task is to *show* content (a file, a diff, a doc, command output), the content must appear **in the body of your reply as a fenced code block** (this is for text content; screenshots are not rendered inline, see option 1 below). Running `git show`/`git diff`/`cat`/`Read`/a test command does **not** count as showing it: command output and terminal scrollback are not your message and the developer may never see them. If you ran a command to fetch the content, copy the relevant content into your reply. For brand-new files, paste the file content itself, not a `+`-prefixed diff with repeated commit headers. Output the content and stop: add no description, recap, analysis, verdict, or summary after it (see **Show only, nothing trailing** in the Output style above). If the developer says they did not see what they asked for, assume it went to command output and re-send it inline.
 
-   1. **Show the screenshots.** List the PNG files in the card's **screenshots directory** (the card gives its path and count) to get their paths. State each screenshot's **full file path on disk** (e.g. `state/tickets/human-review/<id>/evidence/implementation-N/screenshots/<name>.png`), then **open them for the developer** in their image viewer (`xdg-open <path>` on Linux, `open <path>` on macOS), one command per screenshot. List every path. Showing the paths is mandatory, not optional. **Do not render the screenshots inline.** A `Read` of a PNG produces a tool result, which is scrollback the developer never sees in chat, so it is wasted work; `xdg-open` is the only thing that reaches their viewer. **After the paths, print a short What to look for list**: a few simple bullets, taken from the ticket's acceptance criteria, saying what the screenshots should show (for example "the header row names Message, Author, Date and Hash", "the header stays in view after scrolling"). It says what to check, never whether it passes. **Then this option is done: return to the inspect menu.** Do not read other files, and add no description, analysis, or verdict.
+   1. **Show the screenshots.** List the PNG files in the card's **screenshots directory** (the card gives its path and count) to get their paths, then **open them for the developer** in their image viewer (`xdg-open <path>` on Linux, `open <path>` on macOS), one command per screenshot. In the reply, print one line with how many were opened and the full path of the screenshots directory. **Never list the individual screenshots**: the developer is looking at them in the viewer, and a long list of paths buries the rest of the reply. Name a screenshot only when it failed to open. **Do not render the screenshots inline.** A `Read` of a PNG produces a tool result, which is scrollback the developer never sees in chat, so it is wasted work; `xdg-open` is the only thing that reaches their viewer. **After that line, print a short What to look for list**: a few simple bullets, taken from the ticket's acceptance criteria, saying what the screenshots should show (for example "the header row names Message, Author, Date and Hash", "the header stays in view after scrolling"). It says what to check, never whether it passes. **Then this option is done: return to the inspect menu.** Do not read other files, and add no description, analysis, or verdict.
 
       **Never ask the developer how they want the screenshots shown, and never ask which ones to open. Open every screenshot in the pass, however many there are.** Picking this option is already the answer; there is no decision left to make. The count is not a decision point: 6 or 64, open them all. Do not offer a subset, a "representative sample", light-mode-only, the folder instead of the files, or a menu of any of these. Do not stop to flag that the count is large. The developer asked to see the evidence; making them choose how hands your job back to them and stalls the review at the exact moment they are ready to look. If a count is genuinely unwieldy, that is a defect in the capture to raise elsewhere, not a question to put at this gate.
    2. **Run it by hand.** Do the Preflight above first. Work out which part of the app this ticket changed (from its card's changed-files and `detail.md`), then give the developer everything they need to run and explore it themselves **from the ticket's worktree** (`project/worktrees/<id>`), not `project/`. Pull the exact commands from the **testing manual** (`project/docs/testing-manual/`) if the project keeps one, else from the README or run docs; only if none exist, work them out from the code. Do not invent commands the project already documents. When the manual says "from the repo root", root the command at the worktree instead, as a subshell: `(cd project/worktrees/<id> && bun run dev)`. Cover all six, in order:
@@ -148,7 +164,7 @@ For the chosen ticket:
 
    The developer leaves the inspect loop by resolving the ticket (`a`/`r`/`s`/`bk`/`ab`), which takes you to [Resolve](#3-resolve).
 
-3. As they inspect, capture any **notes**. Notes can target whatever the developer is thinking about, not just the current ticket. Transcribe each note to the right place (confirming when it is not obvious):
+3. As they inspect, capture any **notes**. Notes can target whatever the developer is thinking about, not just the current ticket. Transcribe each note to the right place. When the place is not obvious, choose the closest one and say where the note went:
    - the current ticket's Notes section (or its History on rejection),
    - the current feature's Notes, behaviour, acceptance criteria, or open questions in `detail.md`,
    - other features (edits to their specs, or new tickets in `todo/` to cover the change),
@@ -222,7 +238,7 @@ Inspect menu:
 (Suggest starting with 1.)
 
 Developer: 1
-- state/tickets/human-review/search-3/evidence/review-1/screenshots/results.png (rendered below).
+- Opened 2 screenshots from state/tickets/human-review/search-3/evidence/implementation-2/screenshots.
 - Check: results list updates after typing stops. Every mode the app has is present.
 [menu]
 

@@ -17,7 +17,7 @@ Follow the project's [output format](../../../docs/output-format.md) (load it on
 
 1. Ask the developer what documentation needs writing or updating.
 2. Write or update the relevant files in `project/docs/` (spec, testing manual, how-it-works, or roadmap as appropriate).
-3. If the doc changes imply code or test changes, ask once per batch where new tickets should land (no default):
+3. If the doc changes imply code or test changes, first settle every decision those tickets need, because `pb:next` and `pb:review` never ask for one (see [Decisions](../../../docs/process.md#decisions)): ask the developer about every choice still open and write the answers into the tickets. Then ask once per batch where new tickets should land (no default):
    ```
    Where should this ticket go?
    1. todo, ready for pb:next to pick up

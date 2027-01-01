@@ -97,11 +97,20 @@ In the project repo (`project/`):
   ```
   Accept `1`/`2`, or the words `todo`/`backlog`. `pb:plan:break` and `pb:docs` ask once per batch. `pb:debug` is the exception (Debug tickets always land in `todo/`).
 - Refuse to implement a ticket with no acceptance criteria.
+- Whether a ticket's acceptance criteria are met is recorded in `acceptance-check.md`, in its latest `evidence/implementation-N/`, not by the boxes in its `detail.md`.
 - A Test Plan is required. For tickets with no testable behaviour, use `N/A: <reason>` with a Manual Verification section. Nothing reaches `merge-queue/` without a check.
 - Dependent tickets cannot start until their dependencies are merged.
 - Add a dependency only when the ticket cannot be built or tested without something the other ticket creates, renames, moves or restructures. Changing the same code is never a reason: tickets run in parallel and merge conflicts are resolved on the merge train.
 - A human rejection: notes are appended to History and the ticket returns to `todo/` for rework.
 - A ticket's `**Type:**` picks its in-progress stages (see **In-progress stages**).
+
+## Decisions
+
+Every decision about a ticket is made when the ticket is created. The developer is never asked for one after that.
+
+- **At creation:** the creating skill finds every choice the work leaves open, asks the developer about each one and writes the answers into the ticket before it lands in a queue. That includes anything a project rule or style guide calls for that the request does not mention, and any approval a project rule needs from the developer.
+- **In `pb:next`:** no stage asks for a decision or leaves one for later. A choice the ticket does not cover is settled by the stage that meets it, following the project's rules and style guides, and recorded in the ticket's History as a decision made, with the reason.
+- **In `pb:review`:** the developer inspects the work and approves or rejects it. The review never asks them to make a decision about the ticket's content and never gives its own evaluation of the ticket.
 
 ## When something goes wrong
 
@@ -160,7 +169,7 @@ Rhythm: run `/pb:status`, run a skill, repeat. The developer drives that rhythm:
 | `pb:customize` | Tune the project's enforced rules in `project/docs/rules/` |
 | `pb:reset` | Unwind a crashed/abandoned run: requeue in-progress, tear down worktrees |
 
-**`pb:next` never stops while there is work.** Invoked, it prints a `/goal` for the developer to paste and stops. Under that goal it runs until forward progress is exhausted and never stops to ask a question or for a decision. A sub-agent that asks, or says it is blocked, is sent back to decide or unblock itself, and records the decision in the ticket's History and its commit message.
+**`pb:next` never stops while there is work.** Invoked, it prints a `/goal` for the developer to paste and stops. Under that goal it runs until forward progress is exhausted and never stops to ask a question or for a decision. A sub-agent that asks, or says it is blocked, is sent back to decide or unblock itself, and records the decision in the ticket's History and its commit message. No ticket reaches `human-review/` with a question or a decision left for the developer (see **Decisions**).
 
 ## Ticket completion criteria
 

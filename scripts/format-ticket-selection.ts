@@ -16,7 +16,8 @@
 //     --prompt 'Which ticket do you want to review? (number, ticket ID, or stop)'
 //   bun ../scripts/format-ticket-selection.ts --mode pick-one-loop --queue human-review \
 //     --mark search-3 --outcome approved --prompt '...'
-// A snapshot older than --max-age seconds is rebuilt from the live queue first.
+// Only start-review.ts builds the snapshot, so the numbers and outcomes last for the
+// whole review, however long it takes.
 
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -24,14 +25,11 @@ import { join } from "node:path";
 import { readTicket, type BoardTicket } from "./lib/board-tickets";
 import { compareTickets } from "./lib/ticket-meta";
 import {
-    buildSnapshot,
     writeSnapshot,
     type SnapshotEntry,
 } from "./lib/review-snapshot";
 import {
-    DEFAULT_MAX_AGE_SECONDS,
     defaultSnapshotPath,
-    isStale,
     markSnapshot,
     readSnapshot,
 } from "./review-snapshot";
@@ -317,7 +315,6 @@ function parseArgs(argv: string[]): {
     checklistPath?: string;
     markId?: string;
     outcome?: string;
-    maxAgeSeconds: number;
     resolveInput?: string;
     statePath?: string;
 } {
@@ -330,7 +327,6 @@ function parseArgs(argv: string[]): {
     let checklistPath: string | undefined;
     let markId: string | undefined;
     let outcome: string | undefined;
-    let maxAgeSeconds = DEFAULT_MAX_AGE_SECONDS;
     let resolveInput: string | undefined;
     let statePath: string | undefined;
 
@@ -355,11 +351,6 @@ function parseArgs(argv: string[]): {
             markId = argv[++i];
         } else if (arg === "--outcome" && argv[i + 1]) {
             outcome = argv[++i];
-        } else if (arg === "--max-age" && argv[i + 1]) {
-            const parsed = Number(argv[++i]);
-            if (!Number.isNaN(parsed)) {
-                maxAgeSeconds = parsed;
-            }
         } else if (arg === "--resolve" && argv[i + 1]) {
             resolveInput = argv[++i];
         } else if (arg === "--state" && argv[i + 1]) {
@@ -373,35 +364,25 @@ function parseArgs(argv: string[]): {
         checklistPath,
         markId,
         outcome,
-        maxAgeSeconds,
         resolveInput,
         statePath,
     };
 }
 
 // Render (and optionally first mutate) the review snapshot. The snapshot is the
-// source of truth: a stale snapshot is rebuilt from the live queue first, then
-// --mark <id> --outcome <text> ticks a row, and the full checklist is reprinted.
-// Every change rewrites the snapshot with a fresh `updatedAt` stamp.
+// source of truth and is never rebuilt here: --mark <id> --outcome <text> ticks a
+// row, and the full checklist is reprinted.
 async function renderSnapshot(args: ReturnType<typeof parseArgs>): Promise<void> {
     const snapshotPath = defaultSnapshotPath();
     const queue = args.queues[0] ?? "human-review";
     const ticketsDir = join(process.cwd(), "tickets");
 
-    let snapshot = await readSnapshot(snapshotPath);
+    const snapshot = await readSnapshot(snapshotPath);
     if (!snapshot) {
         console.error(
             "cannot read the review session: run start-review.ts first",
         );
         process.exit(1);
-    }
-
-    if (isStale(snapshot, args.maxAgeSeconds)) {
-        console.error(
-            `the review list was stale (last updated ${snapshot.updatedAt}); rebuilt from ${queueLabel(queue)}.`,
-        );
-        snapshot = await buildSnapshot(ticketsDir, queue);
-        await writeSnapshot(snapshotPath, snapshot);
     }
 
     if (args.markId !== undefined) {

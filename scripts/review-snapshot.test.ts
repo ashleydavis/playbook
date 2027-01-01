@@ -1,5 +1,5 @@
 // Unit tests for the review-snapshot helpers that stay in review-snapshot.ts:
-// defaultSnapshotPath, readSnapshot, isStale, and markSnapshot. The shared
+// defaultSnapshotPath, readSnapshot, and markSnapshot. The shared
 // builders (snapshotQueue, buildSnapshot, writeSnapshot) are tested in
 // lib/review-snapshot.test.ts.
 
@@ -10,7 +10,6 @@ import { join } from "node:path";
 import {
     DEFAULT_SNAPSHOT_FILE,
     defaultSnapshotPath,
-    isStale,
     markSnapshot,
     readSnapshot,
 } from "./review-snapshot";
@@ -39,7 +38,6 @@ describe("readSnapshot", () => {
         const path = join(dir, "snap.json");
         const snapshot: ReviewSnapshot = {
             queue: "human-review",
-            updatedAt: "2026-06-22T10:00:00.000Z",
             tickets: [{ id: "a-1", description: "first" }],
         };
         await writeFile(path, JSON.stringify(snapshot));
@@ -51,34 +49,10 @@ describe("readSnapshot", () => {
     });
 });
 
-describe("isStale", () => {
-    const at = Date.parse("2026-06-22T10:00:00.000Z");
-    const snapshot: ReviewSnapshot = {
-        queue: "human-review",
-        updatedAt: "2026-06-22T10:00:00.000Z",
-        tickets: [],
-    };
-
-    test("fresh within the window", () => {
-        expect(isStale(snapshot, 3600, at + 1000)).toBe(false);
-    });
-
-    test("stale past the window", () => {
-        expect(isStale(snapshot, 3600, at + 3600 * 1000 + 1)).toBe(true);
-    });
-
-    test("missing/invalid stamp counts as stale", () => {
-        expect(
-            isStale({ queue: "q", updatedAt: "not-a-date", tickets: [] }, 3600, at),
-        ).toBe(true);
-    });
-});
-
 describe("markSnapshot", () => {
     test("marks a row checked with its outcome", () => {
         const snapshot: ReviewSnapshot = {
             queue: "human-review",
-            updatedAt: "2026-06-22T10:00:00.000Z",
             tickets: [{ id: "a-1", description: "first" }],
         };
         expect(markSnapshot(snapshot, "a-1", "approved")).toBe(true);
@@ -89,7 +63,6 @@ describe("markSnapshot", () => {
     test("returns false for an unknown id", () => {
         const snapshot: ReviewSnapshot = {
             queue: "human-review",
-            updatedAt: "2026-06-22T10:00:00.000Z",
             tickets: [{ id: "a-1", description: "first" }],
         };
         expect(markSnapshot(snapshot, "nope-1", "approved")).toBe(false);

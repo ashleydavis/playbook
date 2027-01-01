@@ -31,9 +31,9 @@ This process is semi-autonomous, not autonomous. Claude does the labour (plannin
 
 The developer is in the loop at the two ends of the pipeline, and out of it in the middle:
 
-- **In the loop, at the start (deciding what to build).** Work enters the queue only when the developer puts it there, through `/pb:plan:break`, `/pb:todo:break`, `/pb:add`, `/pb:docs`, and `/pb:customize`. The developer sets the spec, the acceptance criteria, and the rules the work is judged against.
+- **In the loop, at the start (deciding what to build).** Work enters the queue only when the developer puts it there, through `/pb:plan:break`, `/pb:todo:break`, `/pb:add`, `/pb:docs`, and `/pb:customize`. The developer sets the spec, the acceptance criteria, and the rules the work is judged against. Every decision about a ticket is made here, before it lands in a queue.
 - **Out of the loop, in the middle (the autonomous run).** `/pb:next` takes unblocked work from `todo/` all the way to `human-review/` without asking for input: implementing, testing, and checking the rules on every ticket. The developer can watch progress via `/pb:status`, but nothing requires them to.
-- **In the loop, at the end (the approval gate).** `human-review/` is the one place a person decides. In `/pb:review` the developer reads the diff and the captured evidence and approves (it merges), rejects with notes (it returns to `todo/` for rework), or skips. Nothing merges without that explicit yes.
+- **In the loop, at the end (the approval gate).** `human-review/` is the one place a person approves or rejects the work. The review never asks for a decision about the ticket's content. In `/pb:review` the developer reads the diff and the captured evidence and approves (it merges), rejects with notes (it returns to `todo/` for rework), or skips. Nothing merges without that explicit yes.
 
 Two other moments need a human and only a human: a broken environment and a broken `main` are handed back for the developer to fix. Everywhere else the process runs itself. The in-progress stages exist so the developer's review time is spent only on work that has already passed the tests and the rules check.
 
@@ -386,7 +386,7 @@ The human approval gate. Walks the developer through each ticket in `human-revie
 7. Show the code diff (Claude shows you the diff)
 8. View the code diff yourself (Claude shows you how)
 
-For each pick Claude either **shows the developer how** to do it themselves (e.g. naming the screenshot paths, the testing-manual commands to run the app by hand, the doc files to read, or the `git show` command to view the diff), or **does it for them** (opening the screenshots, starting the app, running the tests, showing a diff), printing a one-line description of what it will do first. When Claude starts the app it only launches it and says what to look at: it does not drive or navigate, and the developer closes it themselves. Then it reprints the menu and waits. The menu is tailored per ticket: a non-UI ticket has no screenshots, so option 1 is dropped, and so on. The developer leaves the inspect loop only by resolving the ticket. So the review loop (select a ticket) contains the inspect loop (examine that ticket).
+For each pick Claude either **shows the developer how** to do it themselves (e.g. naming the testing-manual commands to run the app by hand, the doc files to read, or the `git show` command to view the diff), or **does it for them** (opening the screenshots, starting the app, running the tests, showing a diff), printing a one-line description of what it will do first. When Claude starts the app it only launches it and says what to look at: it does not drive or navigate, and the developer closes it themselves. Then it reprints the menu and waits. The menu is tailored per ticket: a non-UI ticket has no screenshots, so option 1 is dropped, and so on. The developer leaves the inspect loop only by resolving the ticket. So the review loop (select a ticket) contains the inspect loop (examine that ticket).
 
 #### Commands
 
