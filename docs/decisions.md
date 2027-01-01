@@ -2,6 +2,12 @@
 
 A chronological log of decisions about the Playbook process: what changed and why. Newest first. Each entry has a date, a one-line title, and a short "what / why" body. This is not a queue or a status file and it never tracks in-flight work; for that, run `/pb:status` (which summarises the live ticket queues) or `/pb:board`.
 
+## 2027-01-01: Tickets are implemented while the merge train runs
+
+**What changed:** the merge train takes the first of the `Max parallel jobs` slots, and `pb:next` admits and implements tickets in the remaining slots at the same time. When the merge lands, tickets that were waiting for the merged ones are admitted in the same turn. This replaces the rule that approved tickets land on main before any new work is admitted.
+
+**Why:** one sub-agent does the whole merge, so the other slots sat idle until it finished. The developer asked for them to be used.
+
 ## 2027-01-01: Animations and interactive elements get a video
 
 **What changed:** the Dev stage records a short video, usually one, when a ticket adds or changes an animation or an interactive element. Otherwise it writes why there is no video, and the Rules check stage checks that the pass has one or the other. [videos.md](videos.md) says when and how to record. The inspect menu in `pb:review` has "Show the video" straight after the screenshots, so the options after it have new numbers. The option is always there. When the ticket has no video it is struck out, and picking it gives the recorded reason. A ticket with neither a video nor a reason is described as built before Playbook recorded videos.

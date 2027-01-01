@@ -55,7 +55,7 @@ Follow the project's [output format](../../../docs/output-format.md) (load it on
 
 ## Processing order
 
-Each turn works the queues in this priority order: **`merge-queue` → `todo` → `in-progress`**. The principle is *finish work nearest to done before starting anything new*: land approved tickets on main, and only then admit and implement new work. There is no conflicts queue: a merge conflict is resolved on the merge train, not by sending the ticket anywhere.
+Each turn works the queues in this priority order: **`merge-queue` → `todo` → `in-progress`**. The principle is *finish work nearest to done before starting anything new*: the merge train starts first and takes the first slot, then tickets are admitted and implemented in the remaining slots while it runs. There is no conflicts queue: a merge conflict is resolved on the merge train, not by sending the ticket anywhere.
 
 ## When something goes wrong
 
@@ -113,7 +113,7 @@ A ticket in `in-progress/` goes through the stages listed for its type in `docs/
 
 2. Each turn, work the queues in processing order (**`merge-queue` → `todo` → `in-progress`**; see Processing order above). **Begin every step by re-running `bun ../scripts/next-tickets.ts`**, because an earlier step may have moved tickets into this step's queue (the todo step feeds `in-progress`). It is cheap and deterministic, so always act on a freshly generated report, never a stale one:
 
-   1. **Run the report, then merge its whole `merge-queue` list as one chain.** If `merge-queue` is non-empty, spawn a single merge sub-agent (not one per ticket). Give it these ticket completion criteria:
+   1. **Run the report, then merge its whole `merge-queue` list as one chain.** If `merge-queue` is non-empty, spawn a single merge sub-agent (not one per ticket). Do not wait for it: go on to the next step while it runs. Give it these ticket completion criteria:
 
       > Every ticket the report listed in merge-queue/ is merged into main and moved to done/, with the post-merge checks captured to its evidence/merge/. Every conflict was resolved where it came up.
 
@@ -128,7 +128,7 @@ A ticket in `in-progress/` goes through the stages listed for its type in `docs/
 
       Once main has moved it cannot be un-merged, so a landed ticket is **done** even if a later check on main fails (the broken-main case above).
 
-      If the sub-agent returns with tickets still in `merge-queue/`, it is spawned again: it picks up from the worktrees as they are (`resume` if a rebase is in progress, otherwise `stack`). If a chain landed but a later check on main then fails, that is a broken main (see **When something goes wrong**).
+      If the sub-agent returns with tickets still in `merge-queue/`, it is spawned again: it picks up from the worktrees as they are (`resume` if a rebase is in progress, otherwise `stack`). Once they have landed, work steps 2 and 3 again, so the tickets that were waiting for the merged ones start without waiting for the turn to end. If a chain landed but a later check on main then fails, that is a broken main (see **When something goes wrong**).
 
    2. **Run the report, then admit each ID in its `todo` list.** These are the actionable tickets (dependencies are already resolved, and each runs on this platform); take them as-is without opening their files. For each ID, run `bun ../scripts/setup-ticket.ts <id>` from `state/`. That one command does the whole admission: it moves the directory from `todo/` to `in-progress/` and creates the ticket's worktree against the project repo at `project/worktrees/<id>`, on a new branch `worktrees/<id>` at the project's current commit. It resolves all the paths itself, so **never run `git worktree` by hand**. It is idempotent: re-running for an already-admitted ticket is a safe no-op.
 
@@ -138,7 +138,7 @@ A ticket in `in-progress/` goes through the stages listed for its type in `docs/
 
       Each stage has no turn limit: it keeps working until its list is done. A stage that returns without finishing its list is spawned again, and an environment problem stops the run (see **When something goes wrong**).
 
-3. After each turn, **clean up, then report.** This step runs every turn, including when the turn ended on a handback.
+3. After each turn, **clean up, then report.** A turn ends when every sub-agent it started has returned, the merge sub-agent included. This step runs every turn, including when the turn ended on a handback.
 
    1. **Check the queues.** Re-run `bun ../scripts/next-tickets.ts`. A ticket still in `in-progress/` whose sub-agent returned this turn is re-driven next turn from where it sits. A ticket stranded by an interruption stays where it sits until the developer resumes (see **When the run is interrupted**).
    2. **Reap leaked processes (Agent cleanup safety net).** A sub-agent that died or timed out cannot run its own teardown, so the parent sweeps up after it: kill any process whose working directory is under `project/worktrees/` (a leftover `bun`/vite/backend dev server or watcher), and tear down any kwok cluster, controller, or lock a check left behind. This guarantees no orphaned server survives to collide with the next run on a shared port or exhaust the host's inotify watches. Do not end the turn with a process still rooted in a worktree.
@@ -157,7 +157,7 @@ merge-queue/: 2 approved tickets (search-1, search-2). One merge sub-agent:
   -> post-merge checks run once on the finished stack -> all pass.
   -> merge-ticket.ts land -> both fast-forwarded onto main, moved to done/, worktrees closed.
 todo/: more unblocked tickets than Max parallel jobs allows.
-  -> the first tickets up to that setting moved to in-progress/, worktrees created. The rest wait in todo/.
+  -> while the merge runs, the first tickets up to that setting moved to in-progress/, worktrees created. The rest wait in todo/.
   -> the admitted tickets worked in parallel, each through dev -> test -> rules check -> commit.
 one ticket's test sub-agent timed out; the parent ran the test stage again.
 the committed tickets -> human-review/.
