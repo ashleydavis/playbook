@@ -2,6 +2,12 @@
 
 A chronological log of decisions about the Playbook process: what changed and why. Newest first. Each entry has a date, a one-line title, and a short "what / why" body. This is not a queue or a status file and it never tracks in-flight work; for that, run `/pb:status` (which summarises the live ticket queues) or `/pb:board`.
 
+## 2027-01-01: Never assume what the developer wants
+
+**What changed:** `pb:review` has a section that bans assumptions about what the developer wants and bans creating anything on their computer that they did not ask for. It uses the repos and data the developer already has.
+
+**Why:** while starting an app for a review, the agent assumed the developer wanted a separate test repo to stage files in and began to create one. The developer had not asked for it, and a repo they already had was enough for the check.
+
 ## 2027-01-01: Showing something depends on where the developer is
 
 **What changed:** [output-format.md](output-format.md) has two ways to show something. At their computer, it opens on the screen. On a mobile device, it goes through the chat, with images and files sent by the `SendUserFile` tool. `pb:review` opens the comparison page in the first case and sends the screenshots in the second.

@@ -27,6 +27,12 @@ Every decision about a ticket was made when it was created (see [Decisions](../.
 - When a ticket's History holds a question or a "for the developer to decide" note, never pass it on.
 - The only things to ask for are which ticket to review, which inspect option to run, the outcome and the note a rejection requires.
 
+## Never assume what the developer wants
+
+- Do what the developer picked or asked for and nothing extra.
+- Never create anything on their computer that they did not ask for, such as a test repo, a file or a directory.
+- Use the repos and data they already have. When a check needs something that is not there, say what it needs and leave it to them to create it or ask for it.
+
 ## Never evaluate the ticket
 
 Your evaluation of a ticket is not required and not wanted. It adds confusion and does not help the developer, who does the evaluating. On selecting a ticket, print its human rejections and its card, and nothing of your own.
