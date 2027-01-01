@@ -10,6 +10,7 @@ A compact orientation map: what lives where across the playbook and a project's 
 - [docs/output-format.md](docs/output-format.md): how skills present output to the developer.
 - [docs/ticket-selection.md](docs/ticket-selection.md): shared ticket selection menu format.
 - [docs/ticket-types/](docs/ticket-types/): the in-progress stages for each ticket type and each stage's instructions.
+- [docs/screenshots.md](docs/screenshots.md): how screenshots are named and how to make their comparison page.
 - [docs/plans/](docs/plans/): implementation plans.
 - [docs/decisions.md](docs/decisions.md): chronological log of decisions about the process (what changed and why), newest first.
 - [CLAUDE.md](CLAUDE.md): standing instructions, loaded when Claude Code launches from the playbook repo root.

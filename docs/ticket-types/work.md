@@ -13,7 +13,7 @@ Every stage here also makes failing tests pass by fixing the code or the tests p
 - Makes no change the ticket does not need.
 - Writes unit tests for 100% coverage of every source file the branch adds or changes, plus smoke tests, e2e tests or both for the behaviour.
 - Updates the docs the change affects, ticking the matching acceptance criteria in the spec and testing manual where the project keeps them.
-- Captures the UI screenshots and writes `acceptance-check.md` (see Verification and Evidence).
+- Captures the UI screenshots, makes their comparison page (see [screenshots.md](../screenshots.md)) and writes `acceptance-check.md` (see Verification and Evidence).
 - While writing code, runs individual tests: the ones its changes affect and the new ones it is writing.
 - At the end, runs all tests the way the project's rules say to, and stops only when every test passes.
 - Never runs `git`.

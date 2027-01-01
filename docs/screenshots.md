@@ -1,0 +1,38 @@
+# Screenshots
+
+How a ticket's UI screenshots are named, and how to make the comparison page that shows them to the developer. Which views need a screenshot is in Verification and Evidence in the [pb:next](../.claude/commands/pb/next.md) skill.
+
+Everything here is in the ticket's latest evidence pass: `state/tickets/<queue>/<id>/evidence/implementation-N/`, where `N` is the highest number.
+
+## Names
+
+- Every screenshot's file name starts with `before-` or `after-`, so the developer can tell which one they are looking at from the name alone. Before is the app without the ticket's change. After is the app with it.
+- The rest of the name says what the screenshot shows, and ends with the mode when the app has a light/dark mode setting: `before-repo-details-wide-dark.png`, `after-repo-details-wide-dark.png`.
+- The before and the after of the same view have the same name except for that first word. The comparison page pairs them by it.
+- Every screenshot is directly in the pass's `screenshots/` directory. There are no `before/` and `after/` subdirectories, because a file's directory is not shown by an image viewer or a browser tab.
+- A view the ticket adds has only an `after-` screenshot. A view it removes has a `before-` screenshot and an `after-` screenshot of what is there instead.
+
+When a pass already has screenshots with other names, rename them to these names before making the page. Work out which are before and which are after from their directory, their name and the pass's `acceptance-check.md`. Then correct the names in the pass's `acceptance-check.md` and its other markdown files. Leave logs and capture scripts as they are, because they record what was run. Never change, retake or delete an image.
+
+## Comparison page
+
+Every pass with screenshots has a comparison page at `comparison/index.html`, beside `screenshots/`. Make it after the last screenshot is taken, and make it again whenever a screenshot is added, retaken or renamed.
+
+It is a set of static HTML files that work when opened from disk, with no server and no files from the internet. Write a throwaway script to generate them from the file names in `screenshots/`, and delete the script afterwards. Each level opens the next:
+
+1. **Thumbnails, `comparison/index.html`.** One row or card for each pair, with the before thumbnail on the left and the after thumbnail on the right. Clicking anywhere on a pair opens its full page comparison.
+2. **Full page comparison, `comparison/<name>.html`.** One file for each pair, named after the pair without its first word. The before screenshot is on the left and the after screenshot is on the right, together filling the width of the window. Clicking either one opens that screenshot full page.
+3. **Screenshot.** The link goes to the PNG file itself in `../screenshots/`, so the browser tab shows its name, starting with `before-` or `after-`.
+
+Rules for the pages:
+
+- Every clickable thing is an ordinary link (`<a href="...">`) around the image, with no JavaScript click handling, so the developer can right click any of them and open it in a new tab.
+- Every image has a large, visible `Before` or `After` label above it, on both kinds of page, and its file name. The two labels have different colours.
+- Every page's title starts with the ticket ID. A full page comparison's title and heading also name the pair.
+- A full page comparison has links to the thumbnails, the previous pair and the next pair.
+- A pair with one screenshot missing shows the text `No before screenshot` or `No after screenshot` in the empty place. It is never left out.
+- Pairs are in name order, grouped under a heading for each mode when the app has a light/dark mode setting, dark first.
+- The pages are in dark mode.
+- All links and image paths are relative, because the ticket's directory moves between queues.
+
+Before finishing, check that every PNG in `screenshots/` is on the thumbnails page exactly once, that every link and image path leads to a file that exists, and look at a rendered thumbnails page and a rendered full page comparison. Delete anything made for that check. Report the path of `comparison/index.html`, the number of pairs and the name of each screenshot that has no partner.

@@ -2,11 +2,17 @@
 
 A chronological log of decisions about the Playbook process: what changed and why. Newest first. Each entry has a date, a one-line title, and a short "what / why" body. This is not a queue or a status file and it never tracks in-flight work; for that, run `/pb:status` (which summarises the live ticket queues) or `/pb:board`.
 
-## 2027-01-01: pb:review no longer lists the screenshots it opens
+## 2027-01-01: Showing something depends on where the developer is
 
-**What changed:** when the developer picks "Show the screenshots", `pb:review` opens every screenshot and prints one line with the count and the screenshots directory. It names a screenshot only when it failed to open.
+**What changed:** [output-format.md](output-format.md) has two ways to show something. At their computer, it opens on the screen. On a mobile device, it goes through the chat, with images and files sent by the `SendUserFile` tool. `pb:review` opens the comparison page in the first case and sends the screenshots in the second.
 
-**Why:** a ticket with more than a hundred screenshots filled the reply with their paths, while the developer already had the images open. The developer asked for the list to go.
+**Why:** a developer on a mobile device sees only the chat, so a window opened on the computer shows them nothing. The developer asked for the difference.
+
+## 2027-01-01: Screenshots are named before- or after- and shown on a comparison page
+
+**What changed:** [screenshots.md](screenshots.md) sets how screenshots are named and how to make the pass's comparison page. Every file name starts with `before-` or `after-`. The page shows thumbnails of each pair, a pair opens as a full page comparison, and either side of that opens the screenshot itself. The dev stage makes the page. `pb:review` opens it in place of opening each screenshot in an image viewer, and no longer lists the screenshots' paths.
+
+**Why:** a ticket kept its screenshots in `before/` and `after/` directories with the same file names in both. The image viewer showed only the file name, so the developer could not tell which one they were looking at. The ticket also had more than a hundred screenshots, and the list of their paths filled the reply. The developer asked for the names, the page and the shorter reply.
 
 ## 2027-01-01: pb:review never evaluates a ticket
 
