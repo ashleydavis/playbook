@@ -6,7 +6,12 @@
 import { readFile, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 
-import { parseDependsOn, parsePriority } from "./ticket-meta";
+import {
+    type Approval,
+    parseApproval,
+    parseDependsOn,
+    parsePriority,
+} from "./ticket-meta";
 
 //
 // List the ticket directory names in a queue, sorted. Returns [] when the
@@ -79,6 +84,9 @@ export interface BoardTicket {
     description: string;
     dependsOn: string[];
     priority: number;
+    // Where an issue stands with the developer. Absent on a ticket that is not
+    // an issue, so the JSON for every other queue stays the same.
+    approval?: Approval;
 }
 
 // Read a single ticket's display fields from its index.md.
@@ -93,10 +101,15 @@ export async function readTicket(
     } catch {
         indexMd = "";
     }
-    return {
+    const ticket: BoardTicket = {
         id,
         description: truncateDescription(parseDescription(indexMd)),
         dependsOn: parseDependsOn(indexMd),
         priority: parsePriority(indexMd),
     };
+    const approval = parseApproval(indexMd);
+    if (approval) {
+        ticket.approval = approval;
+    }
+    return ticket;
 }

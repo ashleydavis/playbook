@@ -111,6 +111,7 @@ playbook/
     process.md        # Concise process for the AI.
     output-format.md  # How skills present output.
     ticket-selection.md  # Shared ticket selection menu.
+    issues.md         # How bugs are filed, approved and fixed.
   index.md    # Orientation. What lives where.
   .claude/             # Claude Code config for the playbook repo.
     settings.json      # Permissions off (bypassPermissions).
@@ -125,6 +126,9 @@ playbook/
         next.md
         review.md
         debug.md
+        issue/
+          add.md       # Report a bug.
+          review.md    # Decide on the bugs agents found.
         customize.md   # Interview the developer and tune the project's enforced rules.
         bootstrap/
           new.md       # Bootstrap a new project.

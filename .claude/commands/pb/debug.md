@@ -35,7 +35,7 @@ The ticket then flows through `pb:next` like any other, with its own stages: **i
 
 ### The Fix ticket
 
-The Fix ticket copies the Debug ticket's `**Platforms:**` line, if it has one, into its own `index.md`. The Fix ticket then flows through the full pipeline normally (in-progress -> human-review -> merge-queue -> done). Its acceptance criteria:
+The Fix ticket goes to `todo/`, or to `issues/` with `**Approval:** approved` when the Debug ticket is an approved issue (see [issues.md](../../../docs/issues.md)). It copies the Debug ticket's `**Platforms:**` line, if it has one, into its own `index.md`. The Fix ticket then flows through the full pipeline normally (in-progress -> human-review -> merge-queue -> done). Its acceptance criteria:
 - The bug no longer reproduces: the failing reproduction from the Debug ticket now passes, captured to evidence.
 - The fix targets the proven root cause, not the symptom.
 - The fix is minimal and simple: the smallest change that solves the problem, no extra scope.

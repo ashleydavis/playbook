@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Start a pb:review session by building the **review snapshot**.
+// Start a pb:review or pb:issue:review session by building the **review snapshot**.
 //
 // Snapshots the human-review/ queue into a temporary, uncommitted JSON file (the
 // review snapshot). That snapshot (not the live queue) is the source of truth
@@ -21,14 +21,16 @@
 // render the initial menu with format-ticket-selection.ts.
 //
 // Usage (run from the state repo root):
-//   bun ../scripts/start-review.ts [--queue human-review]
+//   bun ../scripts/start-review.ts [--queue <human-review|issues>]
+//
+// For issues/ the snapshot holds only the issues waiting for the developer's approval.
 
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 
 import { queueLabel } from "./format-ticket-selection";
 import { buildSnapshot, writeSnapshot } from "./lib/review-snapshot";
-import { DEFAULT_SNAPSHOT_FILE } from "./review-snapshot";
+import { defaultSnapshotPath } from "./review-snapshot";
 
 function parseArgs(argv: string[]): { queue: string } {
     let queue = "human-review";
@@ -42,7 +44,7 @@ function parseArgs(argv: string[]): { queue: string } {
 
 async function main(): Promise<void> {
     const { queue } = parseArgs(process.argv.slice(2));
-    const out = join(process.cwd(), DEFAULT_SNAPSHOT_FILE);
+    const out = defaultSnapshotPath(queue);
 
     const ticketsDir = join(process.cwd(), "tickets");
     try {

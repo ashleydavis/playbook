@@ -9,8 +9,10 @@
 //
 //   { queue, count, tickets: [{ id, description, dependsOn, priority }] }
 //
-// Every ticket in the queue is listed, with no display cap. todo/ and backlog/
-// are ordered by priority then ID; done/ is ordered most recently completed
+// An issue also has its approval: pending, approved or revise.
+//
+// Every ticket in the queue is listed, with no display cap. issues/, todo/ and
+// backlog/ are ordered by priority then ID; done/ is ordered most recently completed
 // first; every other queue is ordered by ID.
 //
 // The queue must be one of the names in lib/move.ts QUEUES, which keeps an
@@ -52,7 +54,7 @@ export async function queueTickets(
     const tickets = await Promise.all(
         ids.map((id) => readTicket(ticketsDir, queue, id)),
     );
-    if (queue === "todo" || queue === "backlog") {
+    if (queue === "issues" || queue === "todo" || queue === "backlog") {
         tickets.sort(compareTickets);
     }
     return {

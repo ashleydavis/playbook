@@ -5,7 +5,7 @@ description: "Invoke when you want to queue a single, already-understood piece o
 
 # pb:add
 
-Create one structured ticket in `todo/` or `backlog/`. For a single, well-understood task. If the root cause of a bug is unknown, use `pb:debug` instead.
+Create one structured ticket in `todo/` or `backlog/`. For a single, well-understood task. If the root cause of a bug is unknown, use `pb:debug` instead. For a bug to be fixed before everything in `todo/`, use `pb:issue:add`.
 
 ## Output style
 

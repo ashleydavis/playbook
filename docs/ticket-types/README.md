@@ -16,6 +16,7 @@ To give a type its own stages, add a file for it with one `## <stage>` heading p
 - Runs tests as [Which tests to run](../process.md#which-tests-to-run) says: individual tests for its own changes and investigations, and all tests, the way the project's rules say to, when it checks everything.
 - Records in the ticket's History each fault it fixed and each decision it made.
 - Settles every choice the ticket does not cover, following the project's rules and style guides. When a rule or style guide calls for something the ticket does not mention, does what the rule says. When a rule needs an approval the ticket does not give, leaves that one thing unchanged and records that as the decision made.
+- Files each bug it finds that its ticket did not cause and does not cover, as [issues.md](../issues.md) says, when it finds it. Then carries on with its ticket.
 - Never leaves a question or a decision for the developer, in the ticket or anywhere else (see [Decisions](../process.md#decisions)).
 - Leaves no process running (see Agent cleanup in the [pb:next](../../.claude/commands/pb/next.md) skill).
 - Never runs `git`. The one exception is a Commit stage, which runs `git` only to commit.

@@ -15,9 +15,17 @@ import type { ReviewSnapshot } from "./lib/review-snapshot";
 // The review snapshot's default filename, resolved against the state repo's
 // working directory. start-review.ts writes here and format-ticket-selection.ts
 // reads here, so the pb:review skill never has to name or thread the path.
+// pb:issue:review has its own file, so both reviews can be open at once.
 export const DEFAULT_SNAPSHOT_FILE = ".pb-review-snapshot.json";
+export const ISSUES_SNAPSHOT_FILE = ".pb-issue-review-snapshot.json";
 
-export function defaultSnapshotPath(cwd: string = process.cwd()): string {
+export function defaultSnapshotPath(
+    queue: string,
+    cwd: string = process.cwd(),
+): string {
+    if (queue === "issues") {
+        return join(cwd, ISSUES_SNAPSHOT_FILE);
+    }
     return join(cwd, DEFAULT_SNAPSHOT_FILE);
 }
 

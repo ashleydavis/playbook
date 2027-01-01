@@ -4,7 +4,7 @@ flowchart LR
 
     VIEW["<span style='font-family:monospace'>/pb:review</span><br/>human reviews and approves or rejects each ticket"]
 
-    VIEW -->|Reject + Notes| WQ[("Work Queue")]
+    VIEW -->|Reject + Notes| WQ[("Work Queue, or<br/>Issues Queue for an issue")]
     VIEW -->|Approve| MQ[("Merge Queue")]
     MQ --> MA["Merge Agent<br/>stack tickets, fix conflicts, run tests once"]
     MA -->|Tests Pass| DONE(["Ticket Complete"])

@@ -12,7 +12,7 @@ Drain every ticket the queues can move without human input. `pb:next` keeps runn
 When `pb:next` is invoked, do nothing else: print this goal for the developer to paste, and stop. The loop runs only under the goal.
 
 ```
-/goal Run the pb:next loop in .claude/commands/pb/next.md, skipping its "Start with the goal" section, until forward progress is exhausted: every ticket in todo/, in-progress/ and merge-queue/ has moved on to human-review/ or done/, or waits on an unmet dependency. Tickets in backlog/ are left alone: they are parked on purpose. Never stop to ask a question or for a decision and never stop because a sub-agent says it is blocked.
+/goal Run the pb:next loop in .claude/commands/pb/next.md, skipping its "Start with the goal" section, until forward progress is exhausted: every ticket in todo/, in-progress/ and merge-queue/ and every approved issue in issues/ has moved on to human-review/ or done/, or waits on an unmet dependency, and no issue is left to revise. Tickets in backlog/ and issues waiting for approval are left alone. Never stop to ask a question or for a decision and never stop because a sub-agent says it is blocked.
 ```
 
 ## Never run more agents at once than Max parallel jobs allows
@@ -37,10 +37,10 @@ Every check a sub-agent runs follows the verification rule: run on the code as i
 `bun ../scripts/next-tickets.ts` (run from `state/`) is the parent agent's single source of truth for what to do. One call returns a JSON object keyed by the queues pb:next drives, each value the list of ticket IDs to act on:
 
 ```json
-{ "merge-queue": [...], "todo": [...], "in-progress": [...] }
+{ "merge-queue": [...], "issues-to-revise": [...], "issues": [...], "todo": [...], "in-progress": [...] }
 ```
 
-`merge-queue` and `in-progress` list every ticket in those queues; `todo` lists only the actionable tickets (dependencies resolved, and not locked to another platform by `**Platforms:**`), capped so that `todo` and `in-progress` together never exceed the `Max parallel jobs` setting in [config.md](../../../config.md) (so `todo` is empty once `in-progress` fills it). Empty queues come back as empty arrays. To decide what to do, the parent agent runs no other command and reads no other file. It acts only on what the report says.
+`merge-queue` and `in-progress` list every ticket in those queues; `todo` lists only the actionable tickets (dependencies resolved, and not locked to another platform by `**Platforms:**`), `issues` lists the actionable issues the developer has approved and `issues-to-revise` the issues they sent back with a note (see [issues.md](../../../docs/issues.md)). The free slots go to `issues-to-revise`, then `issues`, then `todo`, so that with `in-progress` they never exceed the `Max parallel jobs` setting in [config.md](../../../config.md). `todo` is therefore empty while issues fill the slots. An issue waiting for approval is never listed. Empty queues come back as empty arrays. To decide what to do, the parent agent runs no other command and reads no other file. It acts only on what the report says.
 
 The repo layout is fixed and known: `state/` and `project/` are siblings under the playbook root where Claude Code was launched. There is nothing to discover, so **do not inspect, list, or explore the filesystem to orient yourself** (no `ls`, no checking that `state/` exists, no reading the tree). The first command you run against the filesystem is the report itself (`bun ../scripts/next-tickets.ts` from `state/`); never precede it with a directory listing or any other check.
 
@@ -55,7 +55,7 @@ Follow the project's [output format](../../../docs/output-format.md) (load it on
 
 ## Processing order
 
-Each turn works the queues in this priority order: **`merge-queue` → `todo` → `in-progress`**. The principle is *finish work nearest to done before starting anything new*: the merge train starts first and takes the first slot, then tickets are admitted and implemented in the remaining slots while it runs. There is no conflicts queue: a merge conflict is resolved on the merge train, not by sending the ticket anywhere.
+Each turn works the queues in this priority order: **`merge-queue` → `issues` → `todo` → `in-progress`**. The principle is *finish work nearest to done before starting anything new*: the merge train starts first and takes the first slot, then tickets are admitted and implemented in the remaining slots while it runs. Approved issues are admitted before any `todo` ticket, because known bugs are fixed before new work starts. There is no conflicts queue: a merge conflict is resolved on the merge train, not by sending the ticket anywhere.
 
 ## When something goes wrong
 
@@ -74,8 +74,12 @@ An interruption is the run being cut off from outside: a **session or rate limit
 
 - **Stop.** The instant a session/rate limit hits (the parent's own, or a sub-agent returning a limit message), stop launching new work and hand back. Do **not** re-run the stage it cut off and do **not** write a `Run halted: environment problem` entry. A ticket the interruption left mid-stage stays exactly where it is.
 - **Leave the queues as the record.** The queues are the durable state, so there is nothing to clean up. State in chat that the run was interrupted and to resume with `pb:next`; the queues themselves are the durable record and `pb:status` will show the in-flight state.
-- **Resume by re-running `pb:next`.** When the developer says to resume, they invoke `pb:next` again. Because every script is idempotent and the report is the single source of truth, the run continues from the live queue state with no special handling: `merge-queue/` is drained, then `todo/` admitted, then `in-progress/` implemented, exactly as on a first run.
+- **Resume by re-running `pb:next`.** When the developer says to resume, they invoke `pb:next` again. Because every script is idempotent and the report is the single source of truth, the run continues from the live queue state with no special handling: `merge-queue/` is drained, then approved issues and `todo/` admitted, then `in-progress/` implemented, exactly as on a first run.
 - **Inherited strandings are re-driven.** A ticket left in `in-progress/` by a prior interrupted run is picked up by this run's normal processing (step 2.3 already spawns a sub-agent for every ID the report lists in that queue) and **re-driven from where it sits**: an `in-progress/` ticket starts again at the dev stage, which picks up the work already in the worktree, into a fresh `evidence/implementation-N/`. Re-driving is safe because each stage is idempotent and the evidence subdir number increments.
+
+## Log issues as they are found
+
+Every sub-agent, and the parent, files each bug it finds outside its own ticket as [issues.md](../../../docs/issues.md) says, at the time it finds it. A bug that is only in a report is lost. The parent files any bug a sub-agent's report mentions that has a working repro case and no ticket.
 
 ## Agent cleanup
 
@@ -109,9 +113,9 @@ A ticket in `in-progress/` goes through the stages listed for its type in `docs/
 
 ## Steps
 
-1. Keep running turns until this loop condition holds: forward progress is exhausted (in-progress/ and merge-queue/ are empty, and every unblocked ticket in todo/ has moved downstream, so what remains is in human-review/ or done/, or waits on unmet dependencies). Stop early on an environment problem or a broken main (see **When something goes wrong**).
+1. Keep running turns until this loop condition holds: forward progress is exhausted (in-progress/ and merge-queue/ are empty, every unblocked ticket in todo/ and every unblocked approved issue has moved downstream, and no issue is left to revise, so what remains is in human-review/ or done/, or waits on unmet dependencies or for approval in issues/). Stop early on an environment problem or a broken main (see **When something goes wrong**).
 
-2. Each turn, work the queues in processing order (**`merge-queue` → `todo` → `in-progress`**; see Processing order above). **Begin every step by re-running `bun ../scripts/next-tickets.ts`**, because an earlier step may have moved tickets into this step's queue (the todo step feeds `in-progress`). It is cheap and deterministic, so always act on a freshly generated report, never a stale one:
+2. Each turn, work the queues in processing order (**`merge-queue` → `issues` → `todo` → `in-progress`**; see Processing order above). **Begin every step by re-running `bun ../scripts/next-tickets.ts`**, because an earlier step may have moved tickets into this step's queue (the issues and todo step feeds `in-progress`). It is cheap and deterministic, so always act on a freshly generated report, never a stale one:
 
    1. **Run the report, then merge its whole `merge-queue` list as one chain.** If `merge-queue` is non-empty, spawn a single merge sub-agent (not one per ticket). Do not wait for it: go on to the next step while it runs. Give it these ticket completion criteria:
 
@@ -130,9 +134,9 @@ A ticket in `in-progress/` goes through the stages listed for its type in `docs/
 
       If the sub-agent returns with tickets still in `merge-queue/`, it is spawned again: it picks up from the worktrees as they are (`resume` if a rebase is in progress, otherwise `stack`). Once they have landed, work steps 2 and 3 again, so the tickets that were waiting for the merged ones start without waiting for the turn to end. If a chain landed but a later check on main then fails, that is a broken main (see **When something goes wrong**).
 
-   2. **Run the report, then admit each ID in its `todo` list.** These are the actionable tickets (dependencies are already resolved, and each runs on this platform); take them as-is without opening their files. For each ID, run `bun ../scripts/setup-ticket.ts <id>` from `state/`. That one command does the whole admission: it moves the directory from `todo/` to `in-progress/` and creates the ticket's worktree against the project repo at `project/worktrees/<id>`, on a new branch `worktrees/<id>` at the project's current commit. It resolves all the paths itself, so **never run `git worktree` by hand**. It is idempotent: re-running for an already-admitted ticket is a safe no-op.
+   2. **Run the report, then start its issues and admit its `todo` list.** For each ID in `issues-to-revise`, spawn one sub-agent and tell it to follow, for `<id>`, **Revising an issue** in [docs/issues.md](../../../docs/issues.md). It works in `state/` and `project/`, with no worktree, and takes one of the slots. Then admit each ID in `issues`, and after those each ID in `todo`. These are the actionable tickets (dependencies are already resolved, and each runs on this platform); take them as-is without opening their files. For each ID, run `bun ../scripts/setup-ticket.ts <id>` from `state/`. That one command does the whole admission: it moves the directory from `issues/` or `todo/` to `in-progress/` and creates the ticket's worktree against the project repo at `project/worktrees/<id>`, on a new branch `worktrees/<id>` at the project's current commit. It resolves all the paths itself, so **never run `git worktree` by hand**. It is idempotent: re-running for an already-admitted ticket is a safe no-op.
 
-   3. **Run the report, then for each ID in its `in-progress` list** (the tickets just admitted from `todo/`, plus any left from an interrupted earlier run), read the ticket's `**Type:**` from its `index.md` and work it through the stages its file in `docs/ticket-types/` lists (see **In-progress stages**), with the tickets in parallel (at most the `Max parallel jobs` setting running at once) and each ticket's stages in order. For each stage spawn one new sub-agent and tell it to follow, for `<id>`, `docs/ticket-types/README.md` and that stage's section of the type's file. Start the next stage only when the one before returns. Each stage, and each re-run of a stage, gets a new sub-agent: never send a message to a sub-agent from an earlier stage or an earlier run to continue it. The ticket's completion criteria are:
+   3. **Run the report, then for each ID in its `in-progress` list** (the tickets just admitted from `issues/` and `todo/`, plus any left from an interrupted earlier run), read the ticket's `**Type:**` from its `index.md` and work it through the stages its file in `docs/ticket-types/` lists (see **In-progress stages**), with the tickets in parallel (at most the `Max parallel jobs` setting running at once) and each ticket's stages in order. For each stage spawn one new sub-agent and tell it to follow, for `<id>`, `docs/ticket-types/README.md` and that stage's section of the type's file. Start the next stage only when the one before returns. Each stage, and each re-run of a stage, gets a new sub-agent: never send a message to a sub-agent from an earlier stage or an earlier run to continue it. The ticket's completion criteria are:
 
       > <id> has been through every stage its ticket type lists, in order, each stage's instructions are met, the evidence required by Verification and Evidence is in evidence/implementation-N/, and the last stage has moved the directory out of in-progress/.
 
@@ -142,9 +146,9 @@ A ticket in `in-progress/` goes through the stages listed for its type in `docs/
 
    1. **Check the queues.** Re-run `bun ../scripts/next-tickets.ts`. A ticket still in `in-progress/` whose sub-agent returned this turn is re-driven next turn from where it sits. A ticket stranded by an interruption stays where it sits until the developer resumes (see **When the run is interrupted**).
    2. **Reap leaked processes (Agent cleanup safety net).** A sub-agent that died or timed out cannot run its own teardown, so the parent sweeps up after it: kill any process whose working directory is under `project/worktrees/` (a leftover `bun`/vite/backend dev server or watcher), and tear down any kwok cluster, controller, or lock a check left behind. This guarantees no orphaned server survives to collide with the next run on a shared port or exhaust the host's inotify watches. Do not end the turn with a process still rooted in a worktree.
-   3. **Report.** Print the run report in chat: the tickets that moved or were created this turn (the normal forward progress, every re-run stage, and any Fix ticket spawned from a proven Debug). Surface anything needing the developer (an environment problem, a broken main, tickets in `human-review/`) prominently, naming the ticket and the one-line reason; routine forward progress can be terser. The report never mentions evidence the parent has or has not read. If the turn ended on a handback, say so (the check and error, the tickets involved, the suspected cause, and the evidence path), since the chat report is the only record of why the run stopped. The report is transient and chat-only: the ticket-scoped commits from `move.ts`/`setup-ticket.ts` already captured every queue change, so there is no shared state file to write. The queues are the durable record and `/pb:status` regenerates the picture on demand.
+   3. **Report.** Print the run report in chat: the tickets that moved or were created this turn (the normal forward progress, every re-run stage, and any Fix ticket spawned from a proven Debug). Surface anything needing the developer (an environment problem, a broken main, tickets in `human-review/`, issues in `issues/` waiting for approval) prominently, naming the ticket and the one-line reason; routine forward progress can be terser. The report never mentions evidence the parent has or has not read. If the turn ended on a handback, say so (the check and error, the tickets involved, the suspected cause, and the evidence path), since the chat report is the only record of why the run stopped. The report is transient and chat-only: the ticket-scoped commits from `move.ts`/`setup-ticket.ts` already captured every queue change, so there is no shared state file to write. The queues are the durable record and `/pb:status` regenerates the picture on demand.
 
-   The parent then re-checks the loop condition from Step 1 against the fresh queues. When forward progress is exhausted, the loop stops and `pb:next` ends. Tickets in `human-review/` wait for `pb:review`.
+   The parent then re-checks the loop condition from Step 1 against the fresh queues. When forward progress is exhausted, the loop stops and `pb:next` ends. Tickets in `human-review/` wait for `pb:review`, and issues waiting for approval wait for `pb:issue:review`.
 
 To interrupt early, stop the run (the developer halts it); `pb:status` shows the live state from the queues.
 
@@ -169,4 +173,5 @@ Forward progress exhausted. Loop stopped. The tickets await pb:review.
 
 Recommend the developer run:
 - `pb:review`: walk through tickets now in `human-review/`.
+- `pb:issue:review`: decide on the bugs agents found, when any are waiting.
 - `pb:next`: to resume, only if the run was interrupted (session or rate limit).

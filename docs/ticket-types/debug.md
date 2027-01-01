@@ -22,6 +22,6 @@ A Debug ticket is a throwaway investigation: it finds the root cause of a bug an
 - Closes any gap with further experiments of its own, captured to the same `evidence/implementation-N/`, and corrects `detail.md` to match.
 - Discards the worktree's code changes.
 - Concludes the ticket with `bun ../scripts/conclude-debug.ts <id>` (from `state/`), which moves it to `done/` and closes its worktree. Never uses `move.ts` for this.
-- Creates a `Fix` ticket in `todo/` with an ID from `bun ../scripts/next-id.ts <prefix>` (from `state/`, without `--debug`). It carries the proven root cause and the failing reproduction, links back to the Debug ticket, copies its `**Platforms:**` line and has the acceptance criteria in The Fix ticket in the [pb:debug](../../.claude/commands/pb/debug.md) skill.
-- Commits the Fix ticket to the state repo with `bun ../scripts/commit-state.ts "add <fix-id>" tickets/todo/<fix-id>` (from `state/`).
+- Creates a `Fix` ticket in `todo/`, or in `issues/` with `**Approval:** approved` when the Debug ticket's `index.md` has that line, with an ID from `bun ../scripts/next-id.ts <prefix>` (from `state/`, without `--debug`). It carries the proven root cause and the failing reproduction, links back to the Debug ticket, copies its `**Platforms:**` line and has the acceptance criteria in The Fix ticket in the [pb:debug](../../.claude/commands/pb/debug.md) skill.
+- Commits the Fix ticket to the state repo with `bun ../scripts/commit-state.ts "add <fix-id>" tickets/<queue>/<fix-id>` (from `state/`).
 - Never runs `git`.

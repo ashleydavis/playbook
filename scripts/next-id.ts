@@ -34,6 +34,7 @@ export const ID_QUEUES = [
     "merge-queue",
     "done",
     "backlog",
+    "issues",
     "aborted",
 ] as const;
 

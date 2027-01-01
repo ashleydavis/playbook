@@ -17,9 +17,10 @@ Follow the project's [output format](../../../docs/output-format.md) (load it on
 
 ## Steps
 
-1. Inspect each queue in `state/tickets/`: `merge-queue/`, `human-review/`, `in-progress/`, `todo/`, `backlog/`, and the most recent entries in `done/`. The live queues are the source of truth; build the whole summary (action items included) from them.
+1. Inspect each queue in `state/tickets/`: `merge-queue/`, `human-review/`, `in-progress/`, `issues/`, `todo/`, `backlog/`, and the most recent entries in `done/`. The live queues are the source of truth; build the whole summary (action items included) from them.
 2. Summarise, **action items first** (lead with what needs the developer, then the informational state):
    - **Awaiting review:** every ticket in `human-review/` (ID + one-line description). These need the developer to run `pb:review`.
+   - **Issues waiting for approval:** every issue in `issues/` whose `**Approval:**` is `pending`. These need the developer to run `pb:issue:review`.
    - **Waiting on a dependency:** any `todo/` ticket stuck on an unmet dependency.
    - **Backlog:** when `backlog/` is non-empty, count + one line per ticket (informational). Suggest `pb:promote` to pull work forward or `pb:rank` to reorder `todo/`.
    - **In flight:** tickets still moving on their own (`in-progress/`, `merge-queue/`) and the stage each sits at. Informational; nothing needed.
@@ -30,7 +31,8 @@ Follow the project's [output format](../../../docs/output-format.md) (load it on
    - Non-empty `backlog/` with nothing urgent in `todo/` -> suggest `pb:promote` to pull contenders forward.
    - Reordering `todo/` -> suggest `pb:rank`.
    - Tickets in `human-review/` -> suggest `pb:review`.
-   - Tickets in `merge-queue/`, or unblocked tickets in `todo/` -> suggest `pb:next`.
+   - Issues waiting for approval -> suggest `pb:issue:review`.
+   - Tickets in `merge-queue/`, approved issues or issues to revise in `issues/`, or unblocked tickets in `todo/` -> suggest `pb:next`.
    - Empty `todo/` with a todo list in the project (`project/todo.md`, `todos.md`, or a Todo section in `readme.md`) -> suggest `pb:todo:break` to turn it into tickets.
    - Empty queues with ideas in `project/docs/roadmap.md` -> suggest writing a plan (`plan:create`), then `pb:plan:break`.
    - Empty queues and empty roadmap -> suggest `pb:add`, or `plan:create` then `pb:plan:break`, to populate the queue.

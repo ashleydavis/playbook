@@ -13,7 +13,8 @@
 //   truncated  true when count exceeds DISPLAY_LIMIT, so the board should show a
 //              "..." marker to indicate there are more tickets than displayed.
 //   tickets    up to DISPLAY_LIMIT tickets, each with its ID, one-line
-//              description, dependency IDs and priority.
+//              description, dependency IDs and priority. An issue also has its
+//              approval: pending, approved or revise.
 //
 // Every queue is capped at DISPLAY_LIMIT tickets for display so a huge backlog
 // never floods the board; the count field still reports the true total. Queues
@@ -33,9 +34,10 @@ import { type BoardTicket, listTicketIds, readTicket } from "./lib/board-tickets
 import { compareTickets } from "./lib/ticket-meta";
 
 // Every queue and side pen the board shows, in display order: the pipeline
-// queues first (with backlog after todo), then recently completed work.
+// queues first (with issues, which are worked first, before todo and backlog after it), then recently completed work.
 // Aborted tickets are a dead end and are deliberately left off the board.
 export const QUEUES = [
+    "issues",
     "todo",
     "backlog",
     "in-progress",

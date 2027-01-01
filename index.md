@@ -9,6 +9,7 @@ A compact orientation map: what lives where across the playbook and a project's 
 - [config.md](config.md): global settings for the process, such as Max parallel jobs.
 - [docs/output-format.md](docs/output-format.md): how skills present output to the developer.
 - [docs/ticket-selection.md](docs/ticket-selection.md): shared ticket selection menu format.
+- [docs/issues.md](docs/issues.md): how bugs found during the work are filed, approved and revised.
 - [docs/ticket-types/](docs/ticket-types/): the in-progress stages for each ticket type and each stage's instructions.
 - [docs/screenshots.md](docs/screenshots.md): how screenshots are named and how to make their comparison page.
 - [docs/videos.md](docs/videos.md): when a ticket gets a video, how to record it and what is written when there is none.
@@ -18,6 +19,7 @@ A compact orientation map: what lives where across the playbook and a project's 
 - [glossary.md](glossary.md): standard terminology.
 - [.claude/commands/pb/](.claude/commands/pb/): help, status, board, queue, plan/break, docs, add, promote, rank, platforms, next, review, debug, customize, reset.
 - [.claude/commands/pb/bootstrap/](.claude/commands/pb/bootstrap/): new, existing. Run once per project (`pb:bootstrap:*`).
+- [.claude/commands/pb/issue/](.claude/commands/pb/issue/): add, review. The issues queue (`pb:issue:*`).
 - [.claude/commands/pb/next/](.claude/commands/pb/next/): preview. Says what `pb:next` would do without doing it (`pb:next:preview`).
 - [.claude/settings.json](.claude/settings.json): Claude Code settings for the playbook repo (permission prompts off).
 - [templates/](templates/): all templates, with its own [README.md](templates/README.md) and [index.md](templates/index.md). `project/` and `state/` are scaffolded into new projects by `pb:bootstrap:*`; `feature-template/` and `ticket-template/` are copied per ticket by `pb:plan:break`/`pb:add`; `commit-template/` is registered in place via `git config commit.template`.
@@ -43,7 +45,7 @@ Paths below are under `project/` when working from the playbook root (e.g. `proj
 
 Paths below are under `state/` when working from the playbook root (e.g. `state/tickets/todo/`).
 
-- `tickets/{todo,backlog,in-progress,human-review,merge-queue,done}/`: the pipeline queues plus `backlog/` (captured work, not picked by `pb:next` until promoted). Each holds one directory per ticket (`<id>/` with `index.md` (brief) + `detail.md` (full) plus an optional `evidence/`); listing a queue enumerates IDs. `todo/` admission order for `pb:next` is by `**Priority:**` then ID.
+- `tickets/{issues,todo,backlog,in-progress,human-review,merge-queue,done}/`: the pipeline queues plus `issues/` (bugs, worked before `todo/` once approved) and `backlog/` (captured work, not picked by `pb:next` until promoted). Each holds one directory per ticket (`<id>/` with `index.md` (brief) + `detail.md` (full) plus an optional `evidence/`); listing a queue enumerates IDs. `todo/` admission order for `pb:next` is by `**Priority:**` then ID.
 
 ## Conventions
 - A ticket's ID is `{feature-id}-{n}`, declared in its `index.md` `**ID:**` field and mirrored by the ticket's directory name.

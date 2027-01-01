@@ -53,6 +53,18 @@ describe("snapshotQueue / buildSnapshot", () => {
         expect(snapshot.queue).toBe("human-review");
         expect(snapshot.tickets).toHaveLength(2);
     });
+
+    test("lists only the issues waiting for approval", async () => {
+        const lines = ["**Approval:** pending", "**Approval:** approved", "**Approval:** revise", ""];
+        for (const [index, line] of lines.entries()) {
+            const issueDir = join(ticketsDir, "issues", `bug-${index}`);
+            await mkdir(issueDir, { recursive: true });
+            await writeFile(join(issueDir, "index.md"), `**ID:** bug-${index}\n${line}\n\nA bug.\n`);
+        }
+
+        const rows = await snapshotQueue(ticketsDir, "issues");
+        expect(rows.map((row) => row.id)).toEqual(["bug-0", "bug-3"]);
+    });
 });
 
 describe("writeSnapshot", () => {

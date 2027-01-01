@@ -1,0 +1,19 @@
+%%{init: {'layout': 'dagre', 'flowchart': {'nodeSpacing': 60, 'rankSpacing': 50}, 'themeVariables': {'lineColor': '#ffffff'}, 'themeCSS': '.edgeLabel p { padding: 4px 8px; }'}}%%
+flowchart LR
+    ADD["<span style='font-family:monospace'>/pb:issue:add</span><br/>developer reports a bug,<br/>Claude finds the repro case"] --> OK[("Issues Queue<br/>approved")]
+    AGENT["Any agent<br/>finds a bug and has<br/>a working repro case"] --> WAIT[("Issues Queue<br/>waiting for approval")]
+    WAIT --> REVIEW["<span style='font-family:monospace'>/pb:issue:review</span><br/>developer decides<br/>on each issue"]
+    REVIEW -->|Approve| OK
+    REVIEW -->|Reject + Reason| ABORTED(["Kept in aborted/,<br/>never filed again"])
+    REVIEW -->|Revise + Note| REVISER["Revise Agent<br/>changes the issue<br/>to match the note"]
+    REVISER --> WAIT
+    OK -->|"<span style='font-family:monospace'>/pb:next</span> takes these<br/>before the Work Queue"| WORK["In Progress,<br/>then Human Review<br/>and the merge"]
+    classDef queue stroke:#58a6ff,stroke-width:4px
+    classDef human stroke:#3fb950,stroke-width:4px
+    classDef agent stroke:#f0883e,stroke-width:4px
+    classDef done stroke:#a371f7,stroke-width:4px
+    class WAIT,OK queue
+    class ADD,REVIEW human
+    class AGENT,REVISER,WORK agent
+    class ABORTED done
+    linkStyle default stroke:#ffffff,stroke-width:2px

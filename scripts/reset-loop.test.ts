@@ -6,7 +6,7 @@
 // with a scripted GitRunner so the worktree teardown branches are exercised
 // without a real repo. The real git invocation is left to the smoke test.
 
-import { mkdir, readdir, rm } from "node:fs/promises";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -183,4 +183,22 @@ describe("resetLoop()", () => {
             resetLoop(stateDir, scriptedGit([]).runGit),
         ).rejects.toThrow(ResetError);
     });
+});
+
+//
+// Goal: a reset keeps an issue ahead of todo/. Method: reset a run holding one
+// issue and one ordinary ticket, then list both queues.
+//
+test("resetLoop() returns an issue to issues/ and other tickets to todo/", async () => {
+    await makeTicket("in-progress", "bug-1");
+    await makeTicket("in-progress", "feat-1");
+    await writeFile(
+        join(stateDir, "tickets", "in-progress", "bug-1", "index.md"),
+        "# bug-1\n\n**Approval:** approved\n",
+    );
+
+    await resetLoop(stateDir, scriptedGit([]).runGit);
+
+    expect(await readdir(join(stateDir, "tickets", "issues"))).toEqual(["bug-1"]);
+    expect(await readdir(join(stateDir, "tickets", "todo"))).toEqual(["feat-1"]);
 });

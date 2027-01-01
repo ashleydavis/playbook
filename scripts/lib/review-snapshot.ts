@@ -34,7 +34,9 @@ export interface ReviewSnapshot {
 }
 
 // Snapshot a queue into unchecked rows, in the same order the menus use
-// (priority then ID), each row carrying its precomputed render card.
+// (priority then ID), each row carrying its precomputed render card. Of the
+// issues, only those waiting for approval are included: an approved one is
+// already decided, and one sent back for revision is not ready to look at.
 export async function snapshotQueue(
     ticketsDir: string,
     queue: string,
@@ -53,7 +55,11 @@ export async function snapshotQueue(
 
     const tickets = [];
     for (const id of ids) {
-        tickets.push(await readTicket(ticketsDir, queue, id));
+        const ticket = await readTicket(ticketsDir, queue, id);
+        if (queue === "issues" && (ticket.approval ?? "pending") !== "pending") {
+            continue;
+        }
+        tickets.push(ticket);
     }
     tickets.sort((a, b) =>
         compareTickets(

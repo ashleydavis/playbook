@@ -1,6 +1,8 @@
 // Unit tests for the shared ticket-meta parsers and sort order.
 
 import {
+    parseApproval,
+    reworkQueue,
     compareTickets,
     DEFAULT_PRIORITY,
     parseDependsOn,
@@ -102,5 +104,33 @@ describe("parseDependsOn()", () => {
         expect(parseDependsOn("**Depends on:** none, feat-1\n")).toEqual([
             "feat-1",
         ]);
+    });
+});
+
+//
+// Goal: an issue's approval is read from its index.md, and only the exact word
+// approved counts as approval. Method: parse index.md text directly.
+//
+describe("parseApproval()", () => {
+    test("reads each approval", () => {
+        expect(parseApproval("**Approval:** pending\n")).toBe("pending");
+        expect(parseApproval("**Approval:** Approved\n")).toBe("approved");
+        expect(parseApproval("**Approval:** revise\n")).toBe("revise");
+    });
+
+    test("reads any other value as pending", () => {
+        expect(parseApproval("**Approval:** aproved\n")).toBe("pending");
+        expect(parseApproval("**Approval:**\n")).toBe("pending");
+    });
+
+    test("is undefined on a ticket with no approval line", () => {
+        expect(parseApproval("**ID:** a-1\n")).toBeUndefined();
+    });
+});
+
+describe("reworkQueue()", () => {
+    test("sends an issue to issues/ and any other ticket to todo/", () => {
+        expect(reworkQueue("**Approval:** approved\n")).toBe("issues");
+        expect(reworkQueue("**ID:** a-1\n")).toBe("todo");
     });
 });

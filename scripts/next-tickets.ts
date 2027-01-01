@@ -4,15 +4,22 @@
 // Usage (run with the state repo as the current working directory):
 //   bun playbook/scripts/next-tickets.ts
 //
-// Prints a JSON object keyed by the three queues pb:next drives, each value the
-// list of ticket IDs to act on in that queue. The keys are in the order pb:next
-// processes them each turn (merge-queue, then todo, then in-progress: finish work
-// nearest to done before starting new work):
+// Prints a JSON object keyed by the lists pb:next drives, each value the ticket
+// IDs to act on. The keys are in the order pb:next processes them each turn
+// (merge-queue, then issues, then todo, then in-progress: finish work nearest to
+// done before starting new work, and fix approved issues before other new work):
 //
 //   merge-queue, in-progress: every ticket in the queue.
+//   issues-to-revise: issues the developer sent back with a note
+//         (`**Approval:** revise`), sorted as todo is.
+//   issues: the actionable issues the developer approved
+//         (`**Approval:** approved`), sorted as todo is. An issue waiting for
+//         approval is never reported.
 //   todo: only the actionable tickets (dependencies resolved), sorted by
-//         **Priority:** ascending then ID, capped so that todo + in-progress
-//         together never exceed the Max parallel jobs setting in config.md.
+//         **Priority:** ascending then ID.
+//
+// issues-to-revise, issues and todo are capped, in that order, so that together
+// with in-progress they never exceed the Max parallel jobs setting in config.md.
 //
 // There is no conflicts queue: merge conflicts are resolved while the merge train chains the tickets
 // itself. A leftover conflicts/ directory in an old state repo is not read.
@@ -28,14 +35,14 @@
 // to resolve dependencies; it is not reported. human-review/ and backlog/ are
 // neither driven nor read.
 //
-// The todo cap shares one budget with in-progress: todo is trimmed to the limit
-// minus however many tickets are already in-progress (zero todo once they fill it).
+// A todo ticket therefore waits while approved issues fill the free slots.
 
 import { readFile, readdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import {
     compareTickets,
+    parseApproval,
     parseDependsOn,
     parsePlatforms,
     parsePriority,
@@ -46,6 +53,8 @@ import {
 // key order.
 export const QUEUES = [
     "merge-queue",
+    "issues-to-revise",
+    "issues",
     "todo",
     "in-progress",
 ] as const;
@@ -101,6 +110,61 @@ async function listQueue(queueDir: string): Promise<string[]> {
         .sort();
 }
 
+//
+// A ticket with the index.md text and priority that decide whether and when it
+// is worked on.
+//
+interface CandidateTicket {
+    id: string;
+    priority: number;
+    indexMd: string;
+}
+
+//
+// Reads every ticket in a queue, sorted by priority then ID. A ticket whose
+// index.md cannot be read gets empty text, so it is still listed.
+//
+async function readCandidates(
+    ticketsDir: string,
+    queue: string,
+): Promise<CandidateTicket[]> {
+    const candidates: CandidateTicket[] = [];
+    for (const id of await listQueue(join(ticketsDir, queue))) {
+        let indexMd: string;
+        try {
+            indexMd = await readFile(
+                join(ticketsDir, queue, id, "index.md"),
+                "utf8",
+            );
+        }
+        catch {
+            indexMd = "";
+        }
+        candidates.push({
+            id,
+            priority: parsePriority(indexMd),
+            indexMd,
+        });
+    }
+    return candidates.sort(compareTickets);
+}
+
+//
+// Answers whether a ticket can start on this machine: every dependency is merged
+// and it is not locked to other platforms.
+//
+function isActionable(
+    indexMd: string,
+    done: Set<string>,
+    platform: string,
+): boolean {
+    const platforms = parsePlatforms(indexMd);
+    if (platforms.length > 0 && !platforms.includes(platform)) {
+        return false;
+    }
+    return parseDependsOn(indexMd).every((dependency) => done.has(dependency));
+}
+
 // Core logic: given the tickets/ directory, return the per-queue report.
 // `ticketsDir` is the path to the state repo's `tickets/` directory.
 // `platform` is the platform this machine runs on.
@@ -110,37 +174,38 @@ export async function nextTickets(
     platform: string = process.platform,
 ): Promise<NextTicketsReport> {
     const inProgress = await listQueue(join(ticketsDir, "in-progress"));
-    const todoBudget = Math.max(0, limit - inProgress.length);
-
-    const todoIds = await listQueue(join(ticketsDir, "todo"));
     const done = new Set(await listQueue(join(ticketsDir, "done")));
+    let freeSlots = Math.max(0, limit - inProgress.length);
 
-    const actionable: Array<{ id: string; priority: number }> = [];
-    for (const id of todoIds) {
-        let indexMd: string;
-        try {
-            indexMd = await readFile(
-                join(ticketsDir, "todo", id, "index.md"),
-                "utf8",
-            );
-        } catch {
-            indexMd = "";
-        }
-        const deps = parseDependsOn(indexMd);
-        const platforms = parsePlatforms(indexMd);
-        if (
-            deps.every((dep) => done.has(dep)) &&
-            (platforms.length === 0 || platforms.includes(platform))
-        ) {
-            actionable.push({ id, priority: parsePriority(indexMd) });
-        }
+    //
+    // Takes tickets for the free slots, in order, and uses those slots up.
+    //
+    function takeSlots(candidates: CandidateTicket[]): string[] {
+        const taken = candidates.slice(0, freeSlots);
+        freeSlots -= taken.length;
+        return taken.map((candidate) => candidate.id);
     }
 
-    actionable.sort(compareTickets);
-    const todoReady = actionable.slice(0, todoBudget).map((t) => t.id);
+    const issues = await readCandidates(ticketsDir, "issues");
+    const issuesToRevise = takeSlots(
+        issues.filter((issue) => parseApproval(issue.indexMd) === "revise"),
+    );
+    const issuesReady = takeSlots(
+        issues.filter(
+            (issue) =>
+                parseApproval(issue.indexMd) === "approved" &&
+                isActionable(issue.indexMd, done, platform),
+        ),
+    );
+    const todo = await readCandidates(ticketsDir, "todo");
+    const todoReady = takeSlots(
+        todo.filter((ticket) => isActionable(ticket.indexMd, done, platform)),
+    );
 
     return {
         "merge-queue": await listQueue(join(ticketsDir, "merge-queue")),
+        "issues-to-revise": issuesToRevise,
+        issues: issuesReady,
         todo: todoReady,
         "in-progress": inProgress,
     };

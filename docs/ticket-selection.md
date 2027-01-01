@@ -26,7 +26,7 @@ There is no hand-formatting fallback. If the script genuinely cannot represent a
 | Mode | Use when | Developer picks | Loop |
 |---|---|---|---|
 | `pick-many` | One-shot action on one or more tickets (`pb:promote`, `pb:rank`, `pb:platforms`) | One number, several numbers (space- or comma-separated), a ticket ID, or `all` | No, act once, then report |
-| `pick-one-loop` | Repeated single-ticket work until done or stop (`pb:review`) | One number or ticket ID per turn; `q` / `quit` / `stop` ends the loop | Yes, reprint menu after each ticket is processed |
+| `pick-one-loop` | Repeated single-ticket work until done or stop (`pb:review`, `pb:issue:review`) | One number or ticket ID per turn; `q` / `quit` / `stop` ends the loop | Yes, reprint menu after each ticket is processed |
 
 ## Numbering rules (both modes)
 
@@ -47,11 +47,11 @@ Immediately after the menu, one question line naming the mode's accepted input:
 - `pick-many`: `Which to promote? (number, several numbers, ticket ID, or "all")`
 - `pick-one-loop`: `Which ticket do you want to review? (number, ticket ID, or stop)`
 
-## `pick-one-loop` checklist variant (`pb:review` only)
+## `pick-one-loop` checklist variant (`pb:review` and `pb:issue:review`)
 
 Above the numbered lines, a progress header: `Review (<k> of <n> done)`.
 
-Each ticket line is prefixed with `[ ]` or `[x]`; processed lines keep their number and gain an outcome suffix: `(approved)`, `(rejected)`, `(skipped)`, `(aborted)`.
+Each ticket line is prefixed with `[ ]` or `[x]`; processed lines keep their number and gain an outcome suffix: `(approved)`, `(rejected)`, `(skipped)`, `(aborted)`, `(revise)`.
 
 Unchecked tickets stay selectable; checked tickets that left the queue cannot be reselected (tell the developer and reprint).
 
@@ -62,6 +62,7 @@ Unchecked tickets stay selectable; checked tickets that left the queue cannot be
 - `start-review.ts` snapshots `human-review/` into the review snapshot: a temporary, git-ignored JSON file (`state/.pb-review-snapshot.json`). The snapshot order fixes the numbering for the session, and each row carries a precomputed **card** (summary, evidence inventory, screenshot paths, tailored inspect menu) so the loop renders without re-reading `detail.md`/`evidence/` each turn.
 - `format-ticket-selection.ts --snapshot <path>` renders the checklist from the review snapshot. A row stays in it, checked, with its outcome, after the ticket leaves the queue, so nothing disappears or renumbers. The live queue is read only to refresh the description of a ticket still present.
 - `--mark <id> --outcome <approved|rejected|skipped|aborted>` ticks a row, rewrites the snapshot, and reprints. This is the only way `pb:review` mutates the snapshot; it is never hand-edited.
+- `pb:issue:review` has a snapshot of its own (`state/.pb-issue-review-snapshot.json`), built with `start-review.ts --queue issues` from the issues waiting for approval, so both reviews can be open at once.
 - The snapshot never expires. Only `start-review.ts` builds one, so the numbers and outcomes stay the same for the whole review, however long it takes.
 
 (The legacy `--checklist <json>` flag, which annotates the live queue rather than driving it, is superseded by `--snapshot` for `pb:review`.)

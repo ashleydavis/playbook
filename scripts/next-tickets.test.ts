@@ -47,9 +47,11 @@ afterEach(async () => {
 });
 
 describe("nextTickets()", () => {
-    test("returns all three queues as empty arrays for an empty tickets/", async () => {
+    test("returns every list as an empty array for an empty tickets/", async () => {
         expect(await nextTickets(ticketsDir, 10)).toEqual({
             "merge-queue": [],
+            "issues-to-revise": [],
+            issues: [],
             todo: [],
             "in-progress": [],
         });
@@ -68,6 +70,8 @@ describe("nextTickets()", () => {
     test("keys are in the order pb:next processes the queues", async () => {
         expect(Object.keys(await nextTickets(ticketsDir, 10))).toEqual([
             "merge-queue",
+            "issues-to-revise",
+            "issues",
             "todo",
             "in-progress",
         ]);
@@ -80,6 +84,8 @@ describe("nextTickets()", () => {
         const report = await nextTickets(ticketsDir, 2);
         expect(report).toEqual({
             "merge-queue": [],
+            "issues-to-revise": [],
+            issues: [],
             todo: ["a-1"],
             "in-progress": [],
         });
@@ -235,3 +241,62 @@ async function makeLockedTicket(id: string, platforms: string): Promise<void> {
         `# ${id}\n\n**ID:** ${id}\n**Platforms:** ${platforms}\n`,
     );
 }
+
+//
+// Writes an issue with the given extra index.md lines, such as its approval.
+//
+async function makeIssue(id: string, lines: string[]): Promise<void> {
+    const issueDir = join(ticketsDir, "issues", id);
+    await mkdir(issueDir, { recursive: true });
+    await writeFile(
+        join(issueDir, "index.md"),
+        [`# ${id}`, "", `**ID:** ${id}`, ...lines, ""].join("\n"),
+    );
+}
+
+//
+// Goal: only what the developer approved or sent back is worked on, and it comes
+// before todo/. Method: build issues/ and todo/ on disk and read the report.
+//
+describe("nextTickets() issues", () => {
+    test("leaves out an issue waiting for approval", async () => {
+        await makeIssue("bug-1", ["**Approval:** pending"]);
+        await makeIssue("bug-2", []);
+
+        const report = await nextTickets(ticketsDir, 10);
+        expect(report.issues).toEqual([]);
+        expect(report["issues-to-revise"]).toEqual([]);
+    });
+
+    test("fills the free slots with revisions, then approved issues, then todo", async () => {
+        await makeTicket("in-progress", "busy-1");
+        await makeTicket("todo", "a-1", null, 1);
+        await makeTicket("todo", "a-2", null, 2);
+        await makeIssue("bug-1", ["**Approval:** approved"]);
+        await makeIssue("bug-2", ["**Approval:** approved", "**Priority:** 5"]);
+        await makeIssue("bug-3", ["**Approval:** revise"]);
+
+        const report = await nextTickets(ticketsDir, 5);
+        expect(report["issues-to-revise"]).toEqual(["bug-3"]);
+        expect(report.issues).toEqual(["bug-2", "bug-1"]);
+        expect(report.todo).toEqual(["a-1"]);
+    });
+
+    test("reports no todo ticket when issues take every free slot", async () => {
+        await makeTicket("todo", "a-1");
+        await makeIssue("bug-1", ["**Approval:** approved"]);
+        await makeIssue("bug-2", ["**Approval:** approved"]);
+
+        const report = await nextTickets(ticketsDir, 1);
+        expect(report.issues).toEqual(["bug-1"]);
+        expect(report.todo).toEqual([]);
+    });
+
+    test("holds back an approved issue that cannot start here", async () => {
+        await makeIssue("bug-1", ["**Approval:** approved", "**Depends on:** gone-1"]);
+        await makeIssue("bug-2", ["**Approval:** approved", "**Platforms:** win32"]);
+
+        expect((await nextTickets(ticketsDir, 10, "linux")).issues).toEqual([]);
+        expect((await nextTickets(ticketsDir, 10, "win32")).issues).toEqual(["bug-2"]);
+    });
+});

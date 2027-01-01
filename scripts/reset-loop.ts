@@ -5,7 +5,8 @@
 //   bun ../scripts/reset-loop.ts
 //
 // Unwinds an interrupted or abandoned run as one tested operation:
-//   1. Move every ticket in tickets/in-progress/ back to tickets/todo/.
+//   1. Move every ticket in tickets/in-progress/ back to tickets/todo/, or to
+//      tickets/issues/ when it is an issue.
 //   2. Force-remove every git worktree under ../project/worktrees/ and delete
 //      its per-ticket branch worktrees/<id>, then prune stale worktree records.
 //
@@ -14,11 +15,12 @@
 // away in-flight work, never to land work. The ticket returns to todo/ exactly
 // as it was so the loop can pick it up again.
 
-import { readdir, stat } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import { assertGitVersion, GitVersionError } from "./lib/git-version";
 import { move } from "./lib/move";
+import { reworkQueue } from "./lib/ticket-meta";
 
 // Raised for any expected, user-facing failure (no state repo, git failure).
 // The CLI maps this to a non-zero exit with a clean message; tests assert on it.
@@ -36,7 +38,7 @@ export interface GitOutput {
 export type GitRunner = (cwd: string, args: string[]) => Promise<GitOutput>;
 
 export interface ResetResult {
-    // IDs moved in-progress/ -> todo/.
+    // IDs moved from in-progress/ back to todo/ or issues/.
     requeued: string[];
     // Worktree paths force-removed.
     worktreesRemoved: string[];
@@ -96,11 +98,16 @@ export async function resetLoop(
     const projectDir = resolve(stateDir, "..", "project");
     const worktreesDir = join(projectDir, "worktrees");
 
-    // 1. Requeue everything still in in-progress/ back to todo/. move() is a
-    //    no-op when a ticket is already in todo/, so a re-run converges.
+    // 1. Requeue everything still in in-progress/ to the queue it is worked from.
+    //    A re-run finds in-progress/ empty, so it converges.
     const requeued: string[] = [];
     for (const id of await ticketDirs(join(ticketsDir, "in-progress"))) {
-        await move(id, "todo", ticketsDir);
+        const indexPath = join(ticketsDir, "in-progress", id, "index.md");
+        let indexMd = "";
+        if (await exists(indexPath)) {
+            indexMd = await readFile(indexPath, "utf8");
+        }
+        await move(id, reworkQueue(indexMd), ticketsDir);
         requeued.push(id);
     }
 
@@ -170,7 +177,7 @@ async function main(): Promise<void> {
             ? ` (${result.requeued.join(", ")})`
             : "";
         console.log(
-            `reset: requeued ${result.requeued.length} ticket(s) to todo/${requeued}; ` +
+            `reset: requeued ${result.requeued.length} ticket(s)${requeued}; ` +
                 `removed ${result.worktreesRemoved.length} worktree(s), ` +
                 `deleted ${result.branchesDeleted.length} branch(es)`,
         );

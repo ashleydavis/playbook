@@ -3,12 +3,16 @@ flowchart LR
     SESSION{{"Session Start: What next?"}} --> PLAN
     SESSION --> ADD_WI
     SESSION --> DEBUG
+    SESSION --> ISSUE
     SESSION -->|"<span style='font-family:monospace'>/pb:next</span>"| IMPL
 
     PLAN["<span style='font-family:monospace'>/pb:plan:break</span><br/>split a plan into tickets (the plan is written beforehand)"] --> WQ
     ADD_WI["<span style='font-family:monospace'>/pb:add</span><br/>add one ticket to implement something or fix a bug"] --> WQ
     DEBUG["<span style='font-family:monospace'>/pb:debug</span><br/>add a ticket to find the cause of a bug"] --> WQ
 
+    ISSUE["<span style='font-family:monospace'>/pb:issue:add</span><br/>report a bug to fix first"] --> IQ
+
+    IQ[("Issues Queue<br/>(approved issues go first)")] --> IMPL
     WQ[("Work Queue")] --> IMPL
 
     subgraph INP["In Progress, Work stages (up to Max parallel jobs tickets in parallel)"]
@@ -21,9 +25,9 @@ flowchart LR
 
     COMMIT -->|Committed| HR[("Human Review Queue")]
     classDef queue stroke:#58a6ff,stroke-width:4px
-    class WQ,HR queue
+    class WQ,IQ,HR queue
     classDef human stroke:#3fb950,stroke-width:4px
     classDef agent stroke:#f0883e,stroke-width:4px
-    class SESSION,PLAN,ADD_WI,DEBUG human
+    class SESSION,PLAN,ADD_WI,DEBUG,ISSUE human
     class IMPL,TEST,RULES,COMMIT agent
     linkStyle default stroke:#ffffff,stroke-width:2px

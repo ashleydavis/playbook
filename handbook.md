@@ -33,6 +33,7 @@ The developer is in the loop at the two ends of the pipeline, and out of it in t
 
 - **In the loop, at the start (deciding what to build).** Work enters the queue only when the developer puts it there, through `/pb:plan:break`, `/pb:todo:break`, `/pb:add`, `/pb:docs`, and `/pb:customize`. The developer sets the spec, the acceptance criteria, and the rules the work is judged against. Every decision about a ticket is made here, before it lands in a queue.
 - **Out of the loop, in the middle (the autonomous run).** `/pb:next` takes unblocked work from `todo/` all the way to `human-review/` without asking for input: implementing, testing, and checking the rules on every ticket. The developer can watch progress via `/pb:status`, but nothing requires them to.
+- **In the loop, on the side (bugs found along the way).** Agents file the bugs they find in `issues/`. None is worked on until the developer approves it in `/pb:issue:review`.
 - **In the loop, at the end (the approval gate).** `human-review/` is the one place a person approves or rejects the work. The review never asks for a decision about the ticket's content. In `/pb:review` the developer reads the diff and the captured evidence and approves (it merges), rejects with notes (it returns to `todo/` for rework), or skips. Nothing merges without that explicit yes.
 
 Two other moments need a human and only a human: a broken environment and a broken `main` are handed back for the developer to fix. Everywhere else the process runs itself. The in-progress stages exist so the developer's review time is spent only on work that has already passed the tests and the rules check.
@@ -117,7 +118,8 @@ A typical session (the host/VM labels apply only in host + VM mode; in host only
 2. `/pb:plan:break`, `/pb:todo:break`, `/pb:docs`, or `/pb:add` (host) to get work into `todo/`.
 3. `/pb:next` (VM) to implement everything unblocked through to human review.
 4. `/pb:review` (host) to approve or reject the tickets waiting for you; approved tickets merge.
-5. Back to `/pb:status`, and repeat.
+5. `/pb:issue:review` (host) to decide on the bugs agents found.
+6. Back to `/pb:status`, and repeat.
 
 New to the process? Run `/pb:help`.
 
@@ -132,6 +134,18 @@ The full pipeline a ticket travels through, from session start to merge:
 ### Pipeline part 1: work
 
 ![Pipeline part 1: work](images/handbook/pipeline-work-and-review.png)
+
+### Issues
+
+An issue is a bug with a working repro case. Approved issues are worked on before anything in `todo/`.
+
+- **You report a bug** with `/pb:issue:add`. Claude finds the repro case, and the issue is approved straight away.
+- **An agent finds a bug** outside its own ticket. It files an issue only when it has a working repro case and can describe the bug well enough for a new agent to fix it without asking anything. The issue waits for you.
+- **You decide** in `/pb:issue:review`: approve it, reject it with a reason, or send it back with a note. `/pb:next` revises an issue you send back, and it returns for another review. A rejected issue is kept in `aborted/` so the same bug is not filed again.
+
+An approved issue then goes through the same stages as any other ticket, human review included. The full rules are in [docs/issues.md](docs/issues.md).
+
+![Issues](images/handbook/issues.png)
 
 ### Pipeline part 2: human review
 
@@ -270,18 +284,19 @@ Manages the project's state, so both the developer and Claude know what is happe
 ```bash
 state/
   tickets/
+    issues/           # Bugs with a repro case (approved ones are worked before todo/)
     todo/             # Pending tickets (pb:next picks by priority then ID)
     backlog/          # Captured for later (not a pipeline stage; promote to todo/)
     in-progress/      # Tickets currently being implemented
     human-review/     # Tickets awaiting developer review
     merge-queue/      # Approved tickets waiting to merge
     done/             # Completed tickets
-    aborted/          # Killed by the developer during pb:review (abandoned, terminal; not a pipeline stage)
+    aborted/          # Issues the developer rejected (terminal; not a pipeline stage)
 ```
 
 Each queue holds one directory per ticket, named by the ticket's ID. The directory travels between queues as a unit, so the ticket and its evidence always stay together and lands in together in `done/<id>/`.
 
-**Upgrading:** state repos bootstrapped before `backlog/` existed should create `state/tickets/backlog/` (with `.gitkeep` if empty) and commit. Existing tickets need no `**Priority:**` line; they default to `100`.
+**Upgrading:** state repos bootstrapped before `backlog/` existed should create `state/tickets/backlog/` (with `.gitkeep` if empty) and commit. Existing tickets need no `**Priority:**` line; they default to `100`. `state/tickets/issues/` is created when the first issue is filed. Add `.pb-issue-review-snapshot.json` to the state repo's `.gitignore`.
 
 ```bash
 todo/
@@ -317,7 +332,7 @@ A plan is not the only way work enters the queues. When a project keeps a runnin
 
 ## Skills
 
-Skills are the `pb:*` slash commands that drive each stage of the process. The developer invokes one and Claude follows its instructions. The set: `/pb:help`, `/pb:status`, `/pb:board`, `/pb:queue`, `/pb:plan:break`, `/pb:todo:break`, `/pb:docs`, `/pb:add`, `/pb:promote`, `/pb:rank`, `/pb:next`, `/pb:review`, `/pb:debug`, `/pb:customize`, `/pb:reset`, and the one-time `/pb:bootstrap:new` / `/pb:bootstrap:existing`. Each is summarised below by what it is for and what it leaves behind; the full procedure for each lives in its skill file under [.claude/commands/pb/](.claude/commands/pb/), which this section does not restate.
+Skills are the `pb:*` slash commands that drive each stage of the process. The developer invokes one and Claude follows its instructions. The set: `/pb:help`, `/pb:status`, `/pb:board`, `/pb:queue`, `/pb:plan:break`, `/pb:todo:break`, `/pb:docs`, `/pb:add`, `/pb:issue:add`, `/pb:issue:review`, `/pb:promote`, `/pb:rank`, `/pb:next`, `/pb:review`, `/pb:debug`, `/pb:customize`, `/pb:reset`, and the one-time `/pb:bootstrap:new` / `/pb:bootstrap:existing`. Each is summarised below by what it is for and what it leaves behind; the full procedure for each lives in its skill file under [.claude/commands/pb/](.claude/commands/pb/), which this section does not restate.
 
 ### pb:status
 
@@ -343,6 +358,14 @@ Writes or updates documentation (spec, testing manual, how-it-works, roadmap), q
 
 Creates one structured ticket in `todo/` or `backlog/` for a single, well-understood task. The skill always asks where the ticket should land before creating it. See [.claude/commands/pb/add.md](.claude/commands/pb/add.md).
 
+### pb:issue:add
+
+Files a bug the developer reports in `issues/`, already approved, so `/pb:next` fixes it before `todo/`. Claude finds and runs a repro case first, and files a Debug ticket when it cannot reproduce the bug. See [.claude/commands/pb/issue/add.md](.claude/commands/pb/issue/add.md).
+
+### pb:issue:review
+
+Walks the developer through the issues agents filed. Each one is shown with its repro case and acceptance criteria, and the developer approves it, rejects it, sends it back with a note or skips it. See [.claude/commands/pb/issue/review.md](.claude/commands/pb/issue/review.md).
+
 ### pb:promote
 
 Pulls one or more tickets from `backlog/` into `todo/` so `/pb:next` can pick them up. Use when captured work is ready to become a contender. See [.claude/commands/pb/promote.md](.claude/commands/pb/promote.md).
@@ -357,7 +380,7 @@ Sets or clears `**Platforms:**` on tickets in `todo/` or `backlog/`. A ticket lo
 
 ### pb:next
 
-Drains the queues as far as possible until human input is required. It keeps running turns until forward progress is exhausted, and each turn works the queues it drives in priority order: `merge-queue/` → `todo/` → `in-progress/`. The principle is *finish work nearest to done before starting anything new*: it first starts merging approved tickets as one train (resolving any conflicts on the train and running the checks once on the result), which takes one of the `Max parallel jobs` slots. While the train runs, it picks unblocked `todo/` tickets up to the `Max parallel jobs` setting into worktrees and runs each through the in-progress stages for its ticket type (for Work, the default: dev, test, rules check, commit), one sub-agent per stage, until the ticket reaches `human-review/`. Each sub-agent runs in the ticket's worktree and advances the ticket only when its ticket completion criteria are met, evidence on disk included. Run it once; it keeps going until forward progress is exhausted, and you don't run it again until the developer unblocks something (e.g. via `/pb:review`). The per-stage criteria text, worktree mechanics and what happens when something goes wrong are in [.claude/commands/pb/next.md](.claude/commands/pb/next.md); each ticket type's stages are in [docs/ticket-types/](docs/ticket-types/).
+Drains the queues as far as possible until human input is required. It keeps running turns until forward progress is exhausted, and each turn works the queues it drives in priority order: `merge-queue/` → `issues/` (approved ones) → `todo/` → `in-progress/`. The principle is *finish work nearest to done before starting anything new*: it first starts merging approved tickets as one train (resolving any conflicts on the train and running the checks once on the result), which takes one of the `Max parallel jobs` slots. While the train runs, it picks approved issues and then unblocked `todo/` tickets, up to the `Max parallel jobs` setting into worktrees and runs each through the in-progress stages for its ticket type (for Work, the default: dev, test, rules check, commit), one sub-agent per stage, until the ticket reaches `human-review/`. Each sub-agent runs in the ticket's worktree and advances the ticket only when its ticket completion criteria are met, evidence on disk included. Run it once; it keeps going until forward progress is exhausted, and you don't run it again until the developer unblocks something (e.g. via `/pb:review`). The per-stage criteria text, worktree mechanics and what happens when something goes wrong are in [.claude/commands/pb/next.md](.claude/commands/pb/next.md); each ticket type's stages are in [docs/ticket-types/](docs/ticket-types/).
 
 ### pb:next:preview
 
@@ -365,11 +388,11 @@ Says what `/pb:next` would do if run now, without doing any of it. It runs the s
 
 ### Ticket selection menu
 
-When a skill asks the developer to pick ticket(s) from a numbered list, it follows the shared format in [docs/ticket-selection.md](docs/ticket-selection.md), rendered by `format-ticket-selection.ts`. Two modes: **`pick-many`** (one shot, promote several tickets or `all`) and **`pick-one-loop`** (repeat until stop, used by `/pb:review`). In review, ticket numbers are fixed for the whole session even as tickets are checked off, so the developer can rely on them. The per-ticket **inspect loop** in `/pb:review` is separate: it is an action menu, not ticket selection.
+When a skill asks the developer to pick ticket(s) from a numbered list, it follows the shared format in [docs/ticket-selection.md](docs/ticket-selection.md), rendered by `format-ticket-selection.ts`. Two modes: **`pick-many`** (one shot, promote several tickets or `all`) and **`pick-one-loop`** (repeat until stop, used by `/pb:review` and `/pb:issue:review`). In review, ticket numbers are fixed for the whole session even as tickets are checked off, so the developer can rely on them. The per-ticket **inspect loop** in `/pb:review` is separate: it is an action menu, not ticket selection.
 
 ### pb:review
 
-The human approval gate. Walks the developer through each ticket in `human-review/` (diff, captured evidence, tests, UI/CLI, docs), transcribes their notes to the right place, then moves the ticket to `merge-queue/` on approval or back to `todo/` on rejection (rejection requires a note). The developer can also **abort** a ticket (`ab`): it moves to `aborted/` with an optional reason in its History, the work is abandoned, and the `aborted/` directory is its only record. A skipped ticket stays in `human-review/` for later. See [.claude/commands/pb/review.md](.claude/commands/pb/review.md).
+The human approval gate. Walks the developer through each ticket in `human-review/` (diff, captured evidence, tests, UI/CLI, docs), transcribes their notes to the right place, then moves the ticket to `merge-queue/` on approval or back to `todo/` on rejection (rejection requires a note). The developer can also **abort** a ticket (`ab`): the work is abandoned, and the ticket, its worktree and its branch are deleted. A skipped ticket stays in `human-review/` for later. See [.claude/commands/pb/review.md](.claude/commands/pb/review.md).
 
 **The review loop.** The developer is not marched through the tickets in a fixed order. Instead `/pb:review` runs a loop: it prints the reviewable tickets **numbered from 1** and asks "Which ticket do you want to review?". The developer selects one by **number or name**, is walked through it, and resolves it (approve, reject, skip, or abort). Then the same numbered list and question come back, with the resolved ticket gone (a skipped one stays, so it reappears). The loop repeats until the developer stops (`q`/`quit`/`stop`) or no reviewable tickets remain. This lets the developer choose what to review first and stop whenever they like, rather than being forced through every ticket in queue order.
 
@@ -415,7 +438,7 @@ flowchart TD
     DO --> MENU
     MENU -->|"resolve"| RESOLVE{"Resolve"}
     RESOLVE -->|"approve"| MQ[("merge-queue/")]
-    RESOLVE -->|"reject + notes"| TODO[("todo/")]
+    RESOLVE -->|"reject + notes"| TODO[("todo/ or issues/")]
     RESOLVE -->|"abort"| ABORT(["Ticket, worktree and branch deleted"])
     RESOLVE -->|"next ticket (skip stays in human-review/)"| LIST
     linkStyle default stroke:#ffffff,stroke-width:2px
@@ -536,7 +559,7 @@ The ticket's ID is declared inside `index.md` in an `**ID:**` field; the directo
 
 Because the directory name mirrors the ID, listing a queue directory enumerates the IDs of every ticket in that queue without opening any file. This plays the same role for tickets that index files play for features: the full set of IDs is discoverable cheaply.
 
-The ticket's `index.md` is brief: it carries `**ID:**`, `**Type:**`, an optional `**Depends on:**`, an optional `**Platforms:**` list (`linux`, `darwin`, `win32`; a locked ticket enters `in-progress/` only on one of those platforms, and without the line it runs anywhere), and a one-line description (no status field, since the queue the ticket sits in is its status). The ticket's `detail.md` carries the full ticket: Description, Acceptance Criteria, Test Plan, Implementation Notes, Testing Notes, Notes, and History sections. For a Debug ticket, the root-cause write-up lives in `detail.md`. The full shape is in [templates/ticket-template/](templates/ticket-template/) (its `index.md` and `detail.md`).
+The ticket's `index.md` is brief: it carries `**ID:**`, `**Type:**`, an optional `**Depends on:**`, an optional `**Platforms:**` list (`linux`, `darwin`, `win32`; a locked ticket enters `in-progress/` only on one of those platforms, and without the line it runs anywhere), an `**Approval:**` on an issue only, and a one-line description (no status field, since the queue the ticket sits in is its status). The ticket's `detail.md` carries the full ticket: Description, Acceptance Criteria, Test Plan, Implementation Notes, Testing Notes, Notes, and History sections. For a Debug ticket, the root-cause write-up lives in `detail.md`. The full shape is in [templates/ticket-template/](templates/ticket-template/) (its `index.md` and `detail.md`).
 
 Rules:
 - The work agent must refuse to implement a ticket that is missing acceptance criteria.
@@ -546,7 +569,7 @@ Rules:
 - Where possible, number `n` in order of execution, so a dependent ticket gets a higher number than the tickets it depends on. The number is only a hint at reading order; `**Depends on:**` is what actually gates execution.
 - Dependencies reference other ticket IDs. Dependent tickets cannot be started until their dependencies are merged.
 - Add a dependency only when the ticket cannot be built or tested without something the other ticket creates, renames, moves or restructures. Changing the same code is never a reason: tickets run in parallel and merge conflicts are resolved on the merge train.
-- A human rejection: its feedback is appended to the History section in `detail.md` and the ticket returns to `todo/` for rework.
+- A human rejection: its feedback is appended to the History section in `detail.md` and the ticket returns to `todo/` for rework, or to `issues/` when it is an issue.
 
 ## Commit Format
 

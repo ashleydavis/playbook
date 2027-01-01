@@ -18,14 +18,20 @@ Follow the project's [output format](../../../docs/output-format.md) (load it on
 
 ## Steps
 
-1. From the state repo, run the board script: `(cd state && bun ../scripts/board-tickets.ts)`. It prints JSON keyed by queue, in board order (`todo`, `backlog`, `in-progress`, `human-review`, `merge-queue`, then `done`). Aborted tickets are a dead end and are deliberately left off the board. Do not list the queues by hand; do not read `detail.md`.
-2. Each queue value is `{ count, truncated, tickets: [{ id, description, dependsOn, priority }] }`. `count` is the true total; `tickets` is capped at 5 for display; `truncated` is true when the queue holds more than 5. The report already orders every queue by priority then ID, highest priority first, with each ticket placed after its dependencies in the same queue, so print the tickets in that order. Each `description` is already shortened to one short line (it ends in `…` when cut), so print it as-is.
-3. Print the board grouped by queue, with each queue name in backticks and the `count` beside it. Per ticket: a list item with the ticket ID in backticks as `` `<id>` [Pn] `` (priority at the end of the ID, not as a prefix), then two nested bullets: the description, then `Depends on:` with each dependency ID in backticks, or `Depends on: none` when `dependsOn` is empty. Put a blank line after each ticket, and a blank line after the end of each queue. Show empty queues as empty. When `truncated` is true, add a `...` line after that queue's tickets to show there are more than displayed.
+1. From the state repo, run the board script: `(cd state && bun ../scripts/board-tickets.ts)`. It prints JSON keyed by queue, in board order (`issues`, `todo`, `backlog`, `in-progress`, `human-review`, `merge-queue`, then `done`). Aborted tickets are a dead end and are deliberately left off the board. Do not list the queues by hand; do not read `detail.md`.
+2. Each queue value is `{ count, truncated, tickets: [{ id, description, dependsOn, priority }] }`. A ticket in `issues` also has `approval`. `count` is the true total; `tickets` is capped at 5 for display; `truncated` is true when the queue holds more than 5. The report already orders every queue by priority then ID, highest priority first, with each ticket placed after its dependencies in the same queue, so print the tickets in that order. Each `description` is already shortened to one short line (it ends in `…` when cut), so print it as-is.
+3. Print the board grouped by queue, with each queue name in backticks and the `count` beside it. Per ticket: a list item with the ticket ID in backticks as `` `<id>` [Pn] `` (priority at the end of the ID, not as a prefix), then two nested bullets: the description, then `Depends on:` with each dependency ID in backticks, or `Depends on: none` when `dependsOn` is empty. Under `issues`, add a third bullet: `Waiting for your approval` for `pending`, `Approved` for `approved` or `Being revised` for `revise`. Put a blank line after each ticket, and a blank line after the end of each queue. Show empty queues as empty. When `truncated` is true, add a `...` line after that queue's tickets to show there are more than displayed.
 4. Do not summarise, recommend a next skill, or flag what needs the developer: that is `pb:status`.
 
 ## Example
 
 ```
+`issues` (1)
+  - `search-5` [P100]
+    - search box loses focus after a result is opened
+    - Depends on: none
+    - Waiting for your approval
+
 `todo` (2)
   - `search-3` [P100]
     - add result ranking

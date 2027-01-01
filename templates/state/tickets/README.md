@@ -13,6 +13,7 @@ The queues are flat: ticket directories sit directly under the queue with no nes
 
 ## Queues
 
+- `issues/`: Bugs with a working repro case. `pb:next` works the approved ones before `todo/`, and the rest wait for `pb:issue:review`.
 - `todo/`: Pending tickets ready for `pb:next` to pick up.
 - `backlog/`: Captured work not yet a contender for implementation. `pb:next` never reads this queue; promote tickets to `todo/` via `pb:promote` or `move.ts` when ready.
 - `in-progress/`: Tickets currently being implemented (dev, test, rules check, commit).
@@ -23,7 +24,7 @@ The queues are flat: ticket directories sit directly under the queue with no nes
 Two side pens sit outside the pipeline, and a human moves tickets out of each:
 
 - `backlog/`: Work captured for later. Not picked by `pb:next` until promoted to `todo/`.
-- `aborted/`: Killed by the developer during `pb:review`; the work is abandoned (terminal, immutable history).
+- `aborted/`: Issues the developer rejected, kept so the same bug is not filed again (terminal, immutable history).
 
 ## Upgrading
 

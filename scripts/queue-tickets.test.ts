@@ -129,6 +129,7 @@ describe("isQueue()", () => {
     test("accepts a queue name", () => {
         expect(isQueue("todo")).toBe(true);
         expect(isQueue("aborted")).toBe(true);
+        expect(isQueue("issues")).toBe(true);
     });
 
     test("rejects an unknown name", () => {

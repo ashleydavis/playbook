@@ -50,6 +50,42 @@ export function parsePriority(indexMd: string): number {
     return Math.max(0, n);
 }
 
+//
+// Where an issue stands with the developer: waiting for their review, approved
+// for pb:next to work on, or sent back for the loop to revise from their note.
+//
+export type Approval = "pending" | "approved" | "revise";
+
+//
+// Every approval value, so the reader and set-approval.ts accept the same words.
+//
+export const APPROVALS: Approval[] = ["pending", "approved", "revise"];
+
+//
+// Reads the `**Approval:**` line of an index.md. Returns undefined when there is
+// no such line, which means the ticket is not an issue. A line with any other
+// value reads as pending, so a misspelled approval never starts work.
+//
+export function parseApproval(indexMd: string): Approval | undefined {
+    const match = indexMd.match(/^\*\*Approval:\*\*(.*)$/m);
+    if (!match) {
+        return undefined;
+    }
+    const value = match[1].trim().toLowerCase();
+    return APPROVALS.find((approval) => approval === value) ?? "pending";
+}
+
+//
+// Names the queue a ticket returns to when it has to be worked on again: issues/
+// for an issue, so it keeps its place ahead of todo/, and todo/ for the rest.
+//
+export function reworkQueue(indexMd: string): "issues" | "todo" {
+    if (parseApproval(indexMd)) {
+        return "issues";
+    }
+    return "todo";
+}
+
 // Sort ascending by priority, then ascending by ID (lexicographic).
 export function compareTickets(
     a: { id: string; priority: number },

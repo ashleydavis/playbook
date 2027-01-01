@@ -10,7 +10,8 @@ import { dirname, join } from "node:path";
 // `aborted` are side pens, not pipeline stages. `backlog` holds tickets captured
 // for later; only a human promotes them to `todo/`. `aborted` is where the developer
 // kills a ticket during pb:review: the work is abandoned and the directory is its
-// terminal record. `conflicts` is no longer used by the process (merge conflicts
+// terminal record. `issues` holds bugs found during the work: pb:next works the
+// approved ones before todo/, and the rest wait for pb:issue:review. `conflicts` is no longer used by the process (merge conflicts
 // are resolved while the merge train chains the tickets); it stays valid only so a ticket an old state
 // repo still holds there can be moved out.
 export const QUEUES = [
@@ -21,6 +22,7 @@ export const QUEUES = [
     "done",
     "conflicts",
     "backlog",
+    "issues",
     "aborted",
 ] as const;
 

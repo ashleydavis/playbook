@@ -63,6 +63,7 @@ const STOP_WORDS = new Set(["q", "quit", "stop"]);
 const QUEUE_LABELS: Record<string, string> = {
     todo: "Todo",
     backlog: "Backlog",
+    issues: "Issues",
     "in-progress": "In progress",
     "human-review": "Human review",
     "merge-queue": "Merge queue",
@@ -373,8 +374,8 @@ function parseArgs(argv: string[]): {
 // source of truth and is never rebuilt here: --mark <id> --outcome <text> ticks a
 // row, and the full checklist is reprinted.
 async function renderSnapshot(args: ReturnType<typeof parseArgs>): Promise<void> {
-    const snapshotPath = defaultSnapshotPath();
     const queue = args.queues[0] ?? "human-review";
+    const snapshotPath = defaultSnapshotPath(queue);
     const ticketsDir = join(process.cwd(), "tickets");
 
     const snapshot = await readSnapshot(snapshotPath);

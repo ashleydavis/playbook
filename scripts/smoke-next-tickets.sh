@@ -65,7 +65,7 @@ output="$(run_next)"
 if [[ $? -ne 0 ]]; then
     fail "next-tickets exited non-zero on a valid tickets/"
 fi
-expected='{"merge-queue":["auth-5"],"todo":["auth-1"],"in-progress":["infra-2"]}'
+expected='{"merge-queue":["auth-5"],"issues-to-revise":[],"issues":[],"todo":["auth-1"],"in-progress":["infra-2"]}'
 if [[ "$output" != "$expected" ]]; then
     fail "expected $expected, got $output"
 fi
@@ -74,7 +74,7 @@ fi
 EMPTY="$(mktemp -d "${TMPDIR:-/tmp}/smoke-next-empty.XXXXXX")"
 mkdir -p "$EMPTY/tickets"
 empty_out="$( cd "$EMPTY" && PB_CONFIG="$CONFIG" bun "$NEXT" )"
-empty_expected='{"merge-queue":[],"todo":[],"in-progress":[]}'
+empty_expected='{"merge-queue":[],"issues-to-revise":[],"issues":[],"todo":[],"in-progress":[]}'
 if [[ "$empty_out" != "$empty_expected" ]]; then
     fail "expected $empty_expected for empty queues, got $empty_out"
 fi

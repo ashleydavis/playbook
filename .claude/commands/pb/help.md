@@ -29,7 +29,9 @@ Follow the project's [output format](../../../docs/output-format.md) (load it on
 2. `pb:plan:break` / `pb:todo:break` / `pb:docs` / `pb:add`: get work into `todo/`.
 3. `pb:next`: drains the queues without you, implementing unblocked tickets in parallel, up to the `Max parallel jobs` setting in [config.md](../../../config.md), through to human review. Run it once; it keeps going until forward progress is exhausted.
 4. `pb:review`: walk through `human-review/`, approve or reject each ticket.
-5. `pb:debug`: when something is broken and the cause is unknown (proves a root cause, then spawns a Fix ticket).
+5. `pb:issue:review`: approve, reject or send back the bugs agents found along the way.
+6. `pb:issue:add`: report a bug to be fixed before anything in `todo/`.
+7. `pb:debug`: when something is broken and the cause is unknown (proves a root cause, then spawns a Fix ticket).
 
 **The queues (pipeline order).** A ticket is a directory that travels as a unit:
 
@@ -38,13 +40,14 @@ todo/ -> in-progress/ -> human-review/ -> merge-queue/ -> done/
 ```
 
 - `todo/`: pending, ready for `pb:next` (ordered by `**Priority:**` then ID among actionable tickets).
+- `issues/`: bugs with a working repro case. `pb:next` works the approved ones before `todo/`. The ones agents find wait for you in `pb:issue:review`.
 - `backlog/`: side pen for captured work not yet a contender; `pb:next` never reads it. Pull to `todo/` with `pb:promote`.
 - `in-progress/`: built in a worktree by four sub-agents in turn: dev, test, rules check (against `project/docs/rules/`) and commit.
 - `human-review/`: waiting on you (`pb:review`).
 - `merge-queue/`: approved, waiting for the merge agent to land it on main.
 - `done/`: merged, with its evidence archived alongside.
 
-Only `human-review/` needs you. `pb:next` moves tickets through the rest. A ticket never fails: each stage fixes what it finds, and a human rejection in `pb:review` is the only way a ticket goes back to `todo/`.
+Only `human-review/` and the unapproved bugs in `issues/` need you. `pb:next` moves tickets through the rest. A ticket never fails: each stage fixes what it finds, and a human rejection in `pb:review` is the only way a ticket goes back to `todo/` (or to `issues/`, for an issue).
 
 ## Skills
 
@@ -63,6 +66,8 @@ Only `human-review/` needs you. `pb:next` moves tickets through the rest. A tick
 | `pb:next` | Implement unblocked tickets in parallel, up to the `Max parallel jobs` setting in [config.md](../../../config.md), through to human review |
 | `pb:next:preview` | Say what `pb:next` would do, without doing it |
 | `pb:review` | Walk you through `human-review/` |
+| `pb:issue:add` | File a bug you report, with a repro case, to be fixed before `todo/` |
+| `pb:issue:review` | Approve, reject or send back the bugs agents found |
 | `pb:debug` | File a Debug ticket to prove a root cause, then spawn a Fix ticket |
 | `pb:customize` | Tune the project's enforced rules in `project/docs/rules/` |
 | `pb:bootstrap:new` | Set up a greenfield project (run once) |
@@ -86,7 +91,8 @@ This process runs on a work queue plus a set of skills. To start a project:
 Then the daily loop is: pb:status (see where things stand) -> pb:plan:break/todo:break/add
 (fill todo/) -> pb:next (it builds everything it can) -> pb:review (you
 approve). Tickets flow todo -> in-progress -> human-review -> merge-queue ->
-done; only human-review needs you.
+done; only human-review needs you, plus any bugs waiting in
+issues for your approval.
 
 Want the full tour, or help with a specific step?
 ```

@@ -2,7 +2,7 @@
 flowchart TB
     subgraph MAIN[" "]
         direction LR
-        WQ[("Work Queue")] -->|"<span style='font-family:monospace'>/pb:next</span> picks<br/>up to Max parallel jobs<br/>tickets<br/>whose dependencies<br/>are done"| SPLIT{{"Run in parallel"}}
+        WQ[("Approved issues,<br/>then the Work Queue")] -->|"<span style='font-family:monospace'>/pb:next</span> picks<br/>up to Max parallel jobs<br/>tickets<br/>whose dependencies<br/>are done"| SPLIT{{"Run in parallel"}}
         WAIT["Tickets whose dependencies<br/>are not done wait"] -.-> WQ
 
         SPLIT --> A1

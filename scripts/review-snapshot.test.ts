@@ -9,6 +9,7 @@ import { join } from "node:path";
 
 import {
     DEFAULT_SNAPSHOT_FILE,
+    ISSUES_SNAPSHOT_FILE,
     defaultSnapshotPath,
     markSnapshot,
     readSnapshot,
@@ -17,8 +18,14 @@ import type { ReviewSnapshot } from "./lib/review-snapshot";
 
 describe("defaultSnapshotPath", () => {
     test("resolves the default file against the given cwd", () => {
-        expect(defaultSnapshotPath("/state")).toBe(
+        expect(defaultSnapshotPath("human-review", "/state")).toBe(
             join("/state", DEFAULT_SNAPSHOT_FILE),
+        );
+    });
+
+    test("gives the issue review a file of its own", () => {
+        expect(defaultSnapshotPath("issues", "/state")).toBe(
+            join("/state", ISSUES_SNAPSHOT_FILE),
         );
     });
 });

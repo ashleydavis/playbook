@@ -7,7 +7,7 @@
 // removes it in afterEach. The git worktree call is faked via the injectable
 // GitRunner; the real git invocation is left to the smoke test.
 
-import { mkdir, mkdtemp, rm, stat } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -107,5 +107,37 @@ describe("setupTicket()", () => {
         await expect(
             setupTicket("later-1", stateDir, async () => {}),
         ).rejects.toThrow(/not in todo/);
+    });
+});
+
+//
+// Goal: an issue starts only once the developer has approved it. Method: write an
+// issue with each approval and admit it with a fake git.
+//
+describe("setupTicket() on an issue", () => {
+    const noGit: GitRunner = async () => {};
+
+    async function makeIssue(id: string, approval: string): Promise<void> {
+        await makeTicket("issues", id);
+        await writeFile(
+            join(ticketsDir, "issues", id, "index.md"),
+            `# ${id}\n\n**ID:** ${id}\n**Approval:** ${approval}\n`,
+        );
+    }
+
+    test("admits an approved issue", async () => {
+        await makeIssue("bug-1", "approved");
+
+        const result = await setupTicket("bug-1", stateDir, noGit);
+
+        expect(result.move.from).toBe("issues");
+        expect(await isDir(join(ticketsDir, "in-progress", "bug-1"))).toBe(true);
+    });
+
+    test.each(["pending", "revise"])("refuses an issue marked %s", async (approval) => {
+        await makeIssue("bug-1", approval);
+
+        await expect(setupTicket("bug-1", stateDir, noGit)).rejects.toThrow(SetupError);
+        expect(await isDir(join(ticketsDir, "issues", "bug-1"))).toBe(true);
     });
 });

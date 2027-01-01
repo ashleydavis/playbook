@@ -2,6 +2,12 @@
 
 A chronological log of decisions about the Playbook process: what changed and why. Newest first. Each entry has a date, a one-line title, and a short "what / why" body. This is not a queue or a status file and it never tracks in-flight work; for that, run `/pb:status` (which summarises the live ticket queues) or `/pb:board`.
 
+## 2027-01-01: Bugs found during the work go to an issues queue
+
+**What changed:** bugs have their own queue, `issues/`, which `pb:next` works before `todo/`. Agents file the bugs they find outside their own ticket, and the developer adds theirs with `pb:issue:add`. Every issue needs a working repro case, acceptance criteria and enough context for a new agent to fix it without asking anything. An `**Approval:**` line says whether the developer has approved it. `pb:next` works only on approved issues. `pb:issue:review` lets the developer approve, reject or send back the rest, and `pb:next` revises the ones sent back. An agent records a bug it cannot reproduce in its ticket's History instead. A bug the developer reports that cannot be reproduced becomes a Debug ticket. Rejected issues are kept in `aborted/` so the same bug is not filed again. The rules are in [issues.md](issues.md).
+
+**Why:** agents reported bugs only in chat, where the developer did not see them or act on them. Filing each one straight into `todo/` would have flooded it with work nobody had asked for. Approval keeps that decision with the developer, and the repro case keeps out reports that cannot be acted on.
+
 ## 2027-01-01: Tickets are implemented while the merge train runs
 
 **What changed:** the merge train takes the first of the `Max parallel jobs` slots, and `pb:next` admits and implements tickets in the remaining slots at the same time. When the merge lands, tickets that were waiting for the merged ones are admitted in the same turn. This replaces the rule that approved tickets land on main before any new work is admitted.

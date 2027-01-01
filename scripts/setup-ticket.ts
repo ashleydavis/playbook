@@ -6,7 +6,8 @@
 //
 // Performs the two fiddly steps of admission as one atomic, tested operation so
 // the agent never has to compute paths or run `git worktree` by hand:
-//   1. Move tickets/todo/<id>/ -> tickets/in-progress/<id>/.
+//   1. Move tickets/todo/<id>/ or tickets/issues/<id>/ -> tickets/in-progress/<id>/.
+//      An issue is admitted only when the developer has approved it.
 //      Tickets in backlog/ must be promoted to todo/ first (pb:promote or move.ts).
 //   2. Create a git worktree for the ticket against the PROJECT repo
 //      (../project) at ../project/worktrees/<id>, on a new branch named
@@ -23,12 +24,13 @@
 // ref. merge-ticket.ts merges that branch onto the merge train
 // at merge time and deletes the branch once the chain lands.
 
-import { mkdir, stat } from "node:fs/promises";
+import { mkdir, readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import { commitState } from "./lib/commit-state";
 import { assertGitVersion, GitVersionError } from "./lib/git-version";
 import { move, type MoveResult } from "./lib/move";
+import { parseApproval } from "./lib/ticket-meta";
 
 // Raised for any expected, user-facing failure (missing id, no project repo,
 // git failure). The CLI maps this to a non-zero exit with a clean message;
@@ -112,7 +114,16 @@ export async function setupTicket(
 
     const todoPath = join(ticketsDir, "todo", id);
     const inProgressPath = join(ticketsDir, "in-progress", id);
-    if (!(await exists(todoPath)) && !(await exists(inProgressPath))) {
+    const issuePath = join(ticketsDir, "issues", id);
+    if (await exists(issuePath)) {
+        const indexMd = await readFile(join(issuePath, "index.md"), "utf8");
+        if (parseApproval(indexMd) !== "approved") {
+            throw new SetupError(
+                `issue '${id}' is not approved: approve it with pb:issue:review first`,
+            );
+        }
+    }
+    else if (!(await exists(todoPath)) && !(await exists(inProgressPath))) {
         throw new SetupError(
             `ticket '${id}' is not in todo/: promote from backlog/ first`,
         );
@@ -165,11 +176,11 @@ async function main(argv: string[]): Promise<void> {
         // the project repo and is irrelevant to the state commit. Ticket-scoped to
         // the admitted ticket's old and new dirs. Skip on an idempotent re-run
         // (the move was a no-op): there is nothing to commit, and the now-gone
-        // todo/ pathspec would make `git add` error on a non-matching pathspec.
+        // todo/ or issues/ pathspec would make `git add` error on a non-matching pathspec.
         if (!result.move.noop) {
             await commitState(stateDir, `admit ${id} to in-progress`, [
                 "tickets/in-progress/" + id,
-                "tickets/todo/" + id,
+                `tickets/${result.move.from}/${id}`,
             ]);
         }
     } catch (err) {

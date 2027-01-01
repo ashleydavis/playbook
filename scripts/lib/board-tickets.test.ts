@@ -94,3 +94,13 @@ describe("readTicket()", () => {
         });
     });
 });
+
+test("readTicket() gives an issue's approval", async () => {
+    const ticketsDir = await mkdtemp(join(tmpdir(), "board-issue-"));
+    const issueDir = join(ticketsDir, "issues", "bug-1");
+    await mkdir(issueDir, { recursive: true });
+    await writeFile(join(issueDir, "index.md"), "**ID:** bug-1\n**Approval:** pending\n\nA bug.\n");
+
+    expect((await readTicket(ticketsDir, "issues", "bug-1")).approval).toBe("pending");
+    await rm(ticketsDir, { recursive: true, force: true });
+});

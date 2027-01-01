@@ -5,6 +5,9 @@
 ## Description
 <Fuller description of what needs to be done and why.>
 
+## Repro Case
+<!-- On an issue only; remove this section on any other ticket. What it must give is in docs/issues.md. -->
+
 ## Acceptance Criteria
 - [ ] <First criterion>
 - [ ] <Second criterion>
