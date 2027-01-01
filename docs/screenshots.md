@@ -21,8 +21,8 @@ Every pass with screenshots has a comparison page at `comparison/index.html`, be
 It is a set of static HTML files that work when opened from disk, with no server and no files from the internet. Write a throwaway script to generate them from the file names in `screenshots/`, and delete the script afterwards. Each level opens the next:
 
 1. **Thumbnails, `comparison/index.html`.** One row or card for each pair, with the before thumbnail on the left and the after thumbnail on the right. Clicking anywhere on a pair opens its full page comparison.
-2. **Full page comparison, `comparison/<name>.html`.** One file for each pair, named after the pair without its first word. The before screenshot is on the left and the after screenshot is on the right, together filling the width of the window. Clicking either one opens that screenshot full page.
-3. **Screenshot.** The link goes to the PNG file itself in `../screenshots/`, so the browser tab shows its name, starting with `before-` or `after-`.
+2. **Full page comparison, `comparison/<name>.html`.** One file for each pair, named after the pair without its first word. The before screenshot is on the left and the after screenshot is on the right. Clicking either one opens that screenshot full page.
+3. **Single screenshot, `comparison/<screenshot>.html`.** One file for each screenshot, with the screenshot's whole name, such as `before-repo-details-wide-dark.html`. Clicking it opens the PNG file itself in `../screenshots/`.
 
 The top of the thumbnails page tells the developer what they are reviewing. It has three short sections above the thumbnails, in this order, taken from the ticket's `index.md` and `detail.md`:
 
@@ -35,9 +35,12 @@ Keep the three sections concise enough that the first thumbnails show without sc
 Rules for the pages:
 
 - Every clickable thing is an ordinary link (`<a href="...">`) around the image, with no JavaScript click handling, so the developer can right click any of them and open it in a new tab.
-- Every image has a large, visible `Before` or `After` label above it, on both kinds of page, and its file name. The two labels have different colours.
-- Every page's title starts with the ticket ID. A full page comparison's title and heading also name the pair.
-- A full page comparison has links to the thumbnails, the previous pair and the next pair.
+- A full page comparison and a single screenshot's page fit the window exactly, at any window size, with no scrolling. The button bar is one slim row that also holds the page's name, and the images take all the space below it, with no margins around them. Each image is scaled up or down to the largest size that fits whole, without being cropped or stretched.
+- Every image has a visible `Before` or `After` label above it, on every kind of page, and its file name. The two labels have different colours.
+- The title of a single screenshot's page starts with the screenshot's name, so the browser tab shows `before-` or `after-`. Every other page's title starts with the ticket ID. A full page comparison's title and heading also name the pair.
+- A full page comparison and a single screenshot's page both have three buttons in a bar at the top. Each button has the same size and place on every page, so the developer can go through the pages by clicking in one spot. The name of the page a button leads to is in its tooltip. On the first page `Previous` is greyed out in its place, and on the last page so is `Next`. The buttons are ordinary links.
+  - **Full page comparison:** `Previous`, `All thumbnails` and `Next`. Previous and Next go to the pair before and after.
+  - **Single screenshot:** `Previous`, `Side by side` and `Next`. Previous and Next go through every screenshot, the before and then the after of each pair, so going from a before to its after is one click. `Side by side` goes back to the pair.
 - A pair with one screenshot missing shows the text `No before screenshot` or `No after screenshot` in the empty place. It is never left out.
 - Pairs are in name order, grouped under a heading for each mode when the app has a light/dark mode setting, dark first.
 - The pages are in dark mode.
