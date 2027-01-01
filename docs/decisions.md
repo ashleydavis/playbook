@@ -4,9 +4,9 @@ A chronological log of decisions about the Playbook process: what changed and wh
 
 ## 2027-01-01: Never assume what the developer wants
 
-**What changed:** `pb:review` has a section that bans assumptions about what the developer wants and bans creating anything on their computer that they did not ask for. It uses the repos and data the developer already has.
+**What changed:** `pb:review` has a section that bans assumptions about what the developer wants and bans creating anything on their computer that they did not ask for. All changes and testing stay inside the project directory unless the developer asks otherwise.
 
-**Why:** while starting an app for a review, the agent assumed the developer wanted a separate test repo to stage files in and began to create one. The developer had not asked for it, and a repo they already had was enough for the check.
+**Why:** while starting an app for a review, the agent assumed the developer wanted a separate test repo to stage files in and began to create one. The developer had not asked for it. The agent then searched their other projects for a repo with changed files and gave test steps that used one of them, which the developer had not asked for either.
 
 ## 2027-01-01: Showing something depends on where the developer is
 
