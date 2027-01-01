@@ -14,6 +14,7 @@ Every stage here also makes failing tests pass by fixing the code or the tests p
 - Writes unit tests for 100% coverage of every source file the branch adds or changes, plus smoke tests, e2e tests or both for the behaviour.
 - Updates the docs the change affects, ticking the matching acceptance criteria in the spec and testing manual where the project keeps them.
 - Captures the UI screenshots, annotates the after ones, makes their comparison page (see [screenshots.md](../screenshots.md)) and writes `acceptance-check.md` (see Verification and Evidence).
+- Records a video when the ticket adds or changes an animation or an interactive element. Otherwise writes the reason there is none in `no-video.txt` (see [videos.md](../videos.md)).
 - While writing code, runs individual tests: the ones its changes affect and the new ones it is writing.
 - At the end, runs all tests the way the project's rules say to, and stops only when every test passes.
 - Never runs `git`.
@@ -30,6 +31,7 @@ Every stage here also makes failing tests pass by fixing the code or the tests p
 - Checks every rule, one by one, in each file in `project/docs/rules/`, every `CLAUDE.md` in a directory the branch touches, `documentation.md` and each global coding rule file that applies to this project, against every file the branch adds or changes, shell scripts and docs included.
 - Checks unit test coverage is 100% for every source file the branch adds or changes, including files no test imports. Smoke tests never count.
 - Checks every change is needed by the ticket, and removes any that is not (committed evidence-collection code especially).
+- Checks the evidence pass has a video in `videos/` or a reason in `no-video.txt`, and that a ticket with an animation or an interactive element has the video (see [videos.md](../videos.md)). Records the video or writes the reason when it is missing.
 - Fixes every breach, running individual tests for each fix.
 - Runs all tests the way the project's rules say to, and stops only when all pass.
 - Never runs `git`.

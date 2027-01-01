@@ -4,8 +4,8 @@
 # Builds a throwaway tickets/ fixture in a temp dir with one human-review ticket
 # (detail.md, an evidence pass with results, and screenshots), runs the real CLI,
 # and checks the rendered card carries the title, evidence pass, test results,
-# screenshots, and the inspect menu, plus the missing-id error path. Cleans up
-# and prints PASS or FAIL.
+# screenshots, and the inspect menu, with and without a video, plus the
+# missing-id error path. Cleans up and prints PASS or FAIL.
 
 set -u
 
@@ -53,6 +53,28 @@ grep -q 'Screenshots: 2' <<<"$output" || fail "screenshot count missing in: $out
 # stay silent: the code under review cannot be run/launched from anywhere.
 grep -q 'WARNING: no worktree found at project/worktrees/a-1' <<<"$output" || fail "missing-worktree warning missing in: $output"
 grep -q 'Inspect menu:' <<<"$output" || fail "inspect menu missing in: $output"
+
+# With no video, the video option is struck out with U+0336 after each character
+# and the card says why there is none.
+STROKE=$'\xcc\xb6'
+struck_out=""
+label="Show the video"
+for (( index = 0; index < ${#label}; index++ )); do
+    struck_out+="${label:index:1}$STROKE"
+done
+grep -qxF "2. $struck_out" <<<"$output" || fail "video option not struck out in: $output"
+grep -qxF 'Videos: none. This ticket was built before Playbook recorded videos.' <<<"$output" || fail "built-before reason missing in: $output"
+
+printf 'The ticket changes only a label.\n' > "$TDIR/evidence/implementation-1/no-video.txt"
+output="$(run_card a-1)"
+grep -qxF 'Videos: none. The ticket changes only a label.' <<<"$output" || fail "recorded reason missing in: $output"
+rm "$TDIR/evidence/implementation-1/no-video.txt"
+
+mkdir "$TDIR/evidence/implementation-1/videos"
+printf 'mp4' > "$TDIR/evidence/implementation-1/videos/drag-divider.mp4"
+output="$(run_card a-1)"
+grep -q '^Videos: 1 (in .*/implementation-1/videos)$' <<<"$output" || fail "video count missing in: $output"
+grep -qx '2. Show the video' <<<"$output" || fail "video option missing in: $output"
 
 # The changed files are the ticket's own, compared with the branch the main
 # checkout has checked out. Here that is `work`, which is one commit ahead of

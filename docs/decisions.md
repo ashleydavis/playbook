@@ -2,6 +2,14 @@
 
 A chronological log of decisions about the Playbook process: what changed and why. Newest first. Each entry has a date, a one-line title, and a short "what / why" body. This is not a queue or a status file and it never tracks in-flight work; for that, run `/pb:status` (which summarises the live ticket queues) or `/pb:board`.
 
+## 2027-01-01: Animations and interactive elements get a video
+
+**What changed:** the Dev stage records a short video, usually one, when a ticket adds or changes an animation or an interactive element. Otherwise it writes why there is no video, and the Rules check stage checks that the pass has one or the other. [videos.md](videos.md) says when and how to record. The inspect menu in `pb:review` has "Show the video" straight after the screenshots, so the options after it have new numbers. The option is always there. When the ticket has no video it is struck out, and picking it gives the recorded reason. A ticket with neither a video nor a reason is described as built before Playbook recorded videos.
+
+The option is struck out with a Unicode stroke character after each letter, because the card is shown in a code block where markdown's `~~` is not rendered. Videos are recorded on a virtual display that holds only the app, so the developer's own screen is never captured.
+
+**Why:** a screenshot cannot show how something moves or responds, so the developer had to run the app to see it. The developer asked for the fewest videos that show a feature in action. They also asked for the option to stay in the menu when there is none.
+
 ## 2027-01-01: Never assume what the developer wants
 
 **What changed:** `pb:review` has a section that bans assumptions about what the developer wants and bans creating anything on their computer that they did not ask for. All changes and testing stay inside the project directory unless the developer asks otherwise.

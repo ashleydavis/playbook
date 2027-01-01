@@ -47,9 +47,9 @@ Your evaluation of a ticket is not required and not wanted. It adds confusion an
 Follow the project's [output format](../../../docs/output-format.md) and [ticket selection menu](../../../docs/ticket-selection.md) (load once per session if not already in context). Mode: **`pick-one-loop`** with checklist variant. Specific to review:
 
 - A review step is two things: *what to look at* (a path, command, or `file:line`) and *what to check*. Nothing else.
-- **Show only, nothing trailing.** When the developer picks an inspect option (screenshots, diff, docs, tests) or asks to be shown anything, output the artifact and then go straight to the inspect menu. Add nothing in between or after (the one exception is the screenshots' **What to look for** list, option 1): no description of what it contains, no recap, no analysis, no verdict ("All correct", "Looks good", "Passes"). The developer asked to see it, not to be told about it, and the extra prose is also what makes them wait while you compose it. The verdict is theirs alone at this gate.
+- **Show only, nothing trailing.** When the developer picks an inspect option (screenshots, diff, docs, tests) or asks to be shown anything, output the artifact and then go straight to the inspect menu. Add nothing in between or after (the one exception is the **What to look for** list of the screenshots and the video, options 1 and 2): no description of what it contains, no recap, no analysis, no verdict ("All correct", "Looks good", "Passes"). The developer asked to see it, not to be told about it, and the extra prose is also what makes them wait while you compose it. The verdict is theirs alone at this gate.
 - Lead each bullet with the action: **Open `<path>`**, **Run `<command>`**, **Look at `<file>:<line>`**.
-- On selecting a ticket, print its **human-rejection history** (Step 2), then the ticket's **summary card** as the script produced it: a short summary (name, description, changed-file and screenshot counts, evidence pass, test results) ending in the inspect menu. It is already concise, so print it as-is; do not expand the counts into full file or screenshot lists, and do not re-summarise or drop any of it. The full lists are behind the inspect menu, reached on demand. Apart from the human-rejection list, do not retell the History.
+- On selecting a ticket, print its **human-rejection history** (Step 2), then the ticket's **summary card** as the script produced it: a short summary (name, description, changed-file, screenshot and video counts, evidence pass, test results) ending in the inspect menu. It is already concise, so print it as-is; do not expand the counts into full file or screenshot lists, and do not re-summarise or drop any of it. The full lists are behind the inspect menu, reached on demand. Apart from the human-rejection list, do not retell the History.
 
 ## Responses
 
@@ -58,7 +58,7 @@ The developer drives with these commands. Each has a single-letter (or short) al
 | Command | Aliases | When | Does |
 |---|---|---|---|
 | Select | `<number>`, `<ticket name>` | At the ticket list | Selects the ticket to review (e.g. `1`, or `search-3`). |
-| Inspect | `<number>` | At the inspect menu | Runs that menu option (show screenshots, run by hand, start it for you, run the tests, read/show the docs, view/show the diff). You either show the developer how, or perform it (describing what you will do first), then reprint the menu. |
+| Inspect | `<number>` | At the inspect menu | Runs that menu option (show screenshots, show the video, run by hand, start it for you, run the tests, read/show the docs, view/show the diff). You either show the developer how, or perform it (describing what you will do first), then reprint the menu. |
 | Approve | `a`, `approve` | In a ticket | Approves the ticket; moves it to `merge-queue/`. |
 | Reject | `r: <text>`, `r`, `reject` | In a ticket | Rejects with notes (a note is required); moves it back to `todo/`. |
 | Skip | `s`, `skip` | In a ticket | Leaves it in `human-review/` for later; no note needed. |
@@ -111,10 +111,10 @@ For the chosen ticket:
 
    `(cd state && bun ../scripts/ticket-card.ts <id>)`
 
-   The card is a **short summary**: the ticket's name and Description, its changed-file and screenshot **counts** (not the full lists), the latest evidence pass, test results, test plan, commit, the `detail.md`/`evidence/` paths, and its tailored inspect menu. Present these two things, in this order:
+   The card is a **short summary**: the ticket's name and Description, its changed-file, screenshot and video **counts** (not the full lists), the latest evidence pass, test results, test plan, commit, the `detail.md`/`evidence/` paths, and its tailored inspect menu. Present these two things, in this order:
 
    1. **Human rejections.** Read the ticket's `## History` (in its `detail.md`, path in the card) and list **every prior human rejection** of this ticket, oldest first: one line each, saying **what the developer rejected** and **a very brief note on how it was subsequently rectified** (from the rework/implementation entries that followed the rejection; write "not yet reworked" if none followed). This is **human** rejections only, a developer's decision at this gate ("Human review: REJECTED" entries), never failures. The History section can run to many lines, so read it in full: run `grep -n 'Human review' <detail.md path>` over the whole file (no line-window flags such as `-A` or `-B`), then read each hit's surroundings. Never conclude from a truncated or windowed read that there were no rejections. If the full read shows none, print `Human rejections: none.`
-   2. **The summary card.** Print the card's output as the script produced it (its output goes to the tool result, which the developer may not see, so copy it into your reply). It is already concise: **do not expand the counts into full file or screenshot lists, and do not re-summarise or drop any of it.** The full detail lives behind the inspect menu (option 1 opens the screenshots, the diff options show the files), reached on demand. The card ends with the inspect menu, which is the developer's action prompt (Step 2). Print the ticket commands under it (see **Ticket commands** below). When there are screenshots you may add one line after it suggesting they start there.
+   2. **The summary card.** Print the card's output as the script produced it (its output goes to the tool result, which the developer may not see, so copy it into your reply). It is already concise: **do not expand the counts into full file or screenshot lists, and do not re-summarise or drop any of it.** The full detail lives behind the inspect menu (options 1 and 2 open the screenshots and the video, the diff options show the files), reached on demand. The card ends with the inspect menu, which is the developer's action prompt (Step 2). Print the ticket commands under it (see **Ticket commands** below). When there are screenshots you may add one line after it suggesting they start there.
 
    Only open `detail.md`/`evidence/` beyond the History read above when the developer asks for something they do not cover (the Issues, acceptance criteria, a specific transcript).
 
@@ -122,18 +122,19 @@ For the chosen ticket:
 
    ```
    1. Show the screenshots
-   2. Run it by hand (I show you how)
-   3. Start it for you (I launch the app, you explore it)
-   4. Run the automated tests
-   5. Show the doc changes (I show you the diff)
-   6. Read the docs yourself (I point you to them)
-   7. Show the code diff (I show you the diff)
-   8. View the code diff yourself (I show you how)
+   2. Show the video
+   3. Run it by hand (I show you how)
+   4. Start it for you (I launch the app, you explore it)
+   5. Run the automated tests
+   6. Show the doc changes (I show you the diff)
+   7. Read the docs yourself (I point you to them)
+   8. Show the code diff (I show you the diff)
+   9. View the code diff yourself (I show you how)
    ```
 
-   The card has already dropped options that cannot apply (no screenshots → no option 1; no doc changes → no options 5/6; no runnable code → no options 2/3) and numbered the rest. Print it as given. When there are screenshots, suggest starting with them.
+   The card has already dropped options that cannot apply (no screenshots → no option 1; no doc changes → no options 6/7; no runnable code → no options 3/4) and numbered the rest. The option numbers in this skill are the full menu's. When the card has dropped an option, the ones after it have lower numbers, so go by the label beside the number the developer picked on the card. "Show the video" is never dropped: when the ticket has no video the card strikes it out, with a stroke character after each letter. Copy those characters as they are, and never replace them with `~~`, which shows as typed in a code block. Print the menu as given. When there are screenshots, suggest starting with them.
 
-   **Preflight, mandatory before any run / launch / test / diff (options 2, 3, 4, 7, 8).** A ticket in `human-review/` is **unmerged**: its code lives only in its worktree at `project/worktrees/<id>` (branch `worktrees/<id>`), never in `project/`, which is `main` and does **not** contain the ticket's changes. The card names this worktree on a `Worktree (run / launch / diff from HERE, never project/):` line. Before you run, launch, test, or diff anything for this ticket you MUST:
+   **Preflight, mandatory before any run / launch / test / diff (options 3, 4, 5, 8, 9).** A ticket in `human-review/` is **unmerged**: its code lives only in its worktree at `project/worktrees/<id>` (branch `worktrees/<id>`), never in `project/`, which is `main` and does **not** contain the ticket's changes. The card names this worktree on a `Worktree (run / launch / diff from HERE, never project/):` line. Before you run, launch, test, or diff anything for this ticket you MUST:
    1. Use the card's worktree path as the working directory / `git -C` target. **Never launch, test, or `bun run` in `project/`** to inspect a ticket, and never take "from the repo root" in the testing manual to mean `project/` here: the repo root that matters is the ticket's worktree.
    2. Confirm it is the code under review: run `git -C project/worktrees/<id> rev-parse HEAD` and check it equals the card's `Commit`. The card already does this check and prints a `** WARNING **` line if the worktree is missing or its HEAD does not match.
    3. If the worktree is missing, its HEAD does not match the commit, or the card printed that warning: **STOP. Say so plainly and do not run, launch, test, or diff anything.** Do **not** fall back to `project/` or any other tree. A silent fall-back to `main` shows the developer the unfixed code and is exactly the failure this gate exists to prevent. Launching an app to prove a fix works while the running code does not contain the fix is never acceptable; the running code must be proven to be the ticket's code first.
@@ -142,7 +143,7 @@ For the chosen ticket:
 
    For each pick you either **show the developer how** to do it themselves, or **do it for them**. When you do it for them, **first print a one-line description of what you are about to do, then do it.** After the option finishes, reprint the menu and wait. The options:
 
-   **Showing means pasting into your reply (mandatory, applies to every "show" pick and to any ad-hoc "show me ..." the developer types).** When the task is to *show* content (a file, a diff, a doc, command output), the content must appear **in the body of your reply as a fenced code block** (this is for text content; for screenshots see option 1 below). Running `git show`/`git diff`/`cat`/`Read`/a test command does **not** count as showing it: command output and terminal scrollback are not your message and the developer may never see them. If you ran a command to fetch the content, copy the relevant content into your reply. For brand-new files, paste the file content itself, not a `+`-prefixed diff with repeated commit headers. Output the content and stop: add no description, recap, analysis, verdict, or summary after it (see **Show only, nothing trailing** in the Output style above). If the developer says they did not see what they asked for, assume it went to command output and re-send it inline.
+   **Showing means pasting into your reply (mandatory, applies to every "show" pick and to any ad-hoc "show me ..." the developer types).** When the task is to *show* content (a file, a diff, a doc, command output), the content must appear **in the body of your reply as a fenced code block** (this is for text content; for screenshots and videos see options 1 and 2 below). Running `git show`/`git diff`/`cat`/`Read`/a test command does **not** count as showing it: command output and terminal scrollback are not your message and the developer may never see them. If you ran a command to fetch the content, copy the relevant content into your reply. For brand-new files, paste the file content itself, not a `+`-prefixed diff with repeated commit headers. Output the content and stop: add no description, recap, analysis, verdict, or summary after it (see **Show only, nothing trailing** in the Output style above). If the developer says they did not see what they asked for, assume it went to command output and re-send it inline.
 
    1. **Show the screenshots.** How depends on where the developer is (see **Where the developer is** in the [output format](../../../docs/output-format.md)).
 
@@ -153,19 +154,24 @@ For the chosen ticket:
       **Never ask the developer how they want the screenshots shown, and never ask which ones to open.** Picking this option is already the answer. Show every screenshot in the pass, however many there are, and never offer a subset.
 
       **Whenever you name a screenshot to the developer, give its whole file name**, starting with `before-` or `after-`. When the developer names one without that first word, say which of the two you are describing.
-   2. **Run it by hand.** Do the Preflight above first. Work out which part of the app this ticket changed (from its card's changed-files and `detail.md`), then give the developer everything they need to run and explore it themselves **from the ticket's worktree** (`project/worktrees/<id>`), not `project/`. Pull the exact commands from the **testing manual** (`project/docs/testing-manual/`) if the project keeps one, else from the README or run docs; only if none exist, work them out from the code. Do not invent commands the project already documents. When the manual says "from the repo root", root the command at the worktree instead, as a subshell: `(cd project/worktrees/<id> && bun run dev)`. Cover all six, in order:
+   2. **Show the video.** The card's `Videos:` line says whether there is one. How a video is recorded and named is in [docs/videos.md](../../../docs/videos.md).
+
+      **When there is a video:** at the developer's computer, open every MP4 file in the card's videos directory in a new browser window (`google-chrome --new-window <path>`, or the system's video player when Chrome is not installed). On a mobile device, send each one through the chat with the `SendUserFile` tool, with its file name in the caption. In both cases print each video's full path, then a short **What to look for** list: a few simple bullets, taken from the ticket's acceptance criteria, saying what the video should show. It says what to check, never whether it passes. **Then this option is done: return to the inspect menu.**
+
+      **When it is struck out:** the developer can still pick it. Tell them why the ticket has no video, in the words after `Videos: none.` on the card, then return to the inspect menu. Never record a video during a review and never offer to.
+   3. **Run it by hand.** Do the Preflight above first. Work out which part of the app this ticket changed (from its card's changed-files and `detail.md`), then give the developer everything they need to run and explore it themselves **from the ticket's worktree** (`project/worktrees/<id>`), not `project/`. Pull the exact commands from the **testing manual** (`project/docs/testing-manual/`) if the project keeps one, else from the README or run docs; only if none exist, work them out from the code. Do not invent commands the project already documents. When the manual says "from the repo root", root the command at the worktree instead, as a subshell: `(cd project/worktrees/<id> && bun run dev)`. Cover all six, in order:
       1. **Point to the source of the commands.** Name the file and section (the testing manual, README, or run docs) that covers running the app and testing this feature, if the project documents it.
       2. **Setup commands.** The exact command(s) from the manual to set up (e.g. load database fixtures, start test clusters), rooted at the worktree.
       3. **Start command(s).** The exact command(s) from the manual to start the app, rooted at the worktree.
       4. **What to look for.** Exactly what in the app relates to the feature added or changed, and what they should see.
       5. **Tear down the app.** How to stop the app.
       6. **Tear down the setup.** How to remove the setup from step 2 (e.g. drop fixtures, delete test clusters).
-   3. **Start it for you.** Do the Preflight above first, and stop if it fails. When the developer is on a mobile device they cannot see or use the app, so say that and send the screenshots as option 1 does, in place of launching it. **Announce the location before launching**: print the worktree path and the line `I will run the app from <path>` (see Preflight item 5), so the developer can catch a wrong path before it runs. Then launch the app with the start command as a subshell rooted at that worktree: `(cd project/worktrees/<id> && bun run dev)` (or the manual's start command). The `cd` must be literally inside the command you run; never a bare `bun run dev` relying on the session cwd. **Then verify the running app is actually the worktree's before you hand it over**: confirm the serving process is rooted under `project/worktrees/<id>` (e.g. read `/proc/<pid>/cwd` for the process on the app's port, or check the launch log shows the worktree path), not `state/`, `project/`, or your session cwd. If it is not rooted in the worktree, **kill it and stop**; do not hand the developer an app you have not confirmed is the ticket's code. Only once verified, print a **What to test** list: numbered steps, taken from the ticket's acceptance criteria and the testing manual, each saying what to do in the app (which repo or data to open, which view, what to click or press) and what they should see, covering every behaviour the ticket changed, ending with "Close the window when you are done." The steps use only repos and data inside the project directory (see **Never assume what the developer wants**). When a step needs something that is not there, say what it needs. **Do not drive or navigate the app yourself** (no clicking, typing, or routing): just start it and hand it over. The developer explores it and closes it themselves when they are ready.
-   4. **Run the automated tests.** Do the Preflight above first. Say which tests you will run (the card's Test Plan / test results name which apply), then run them fresh in the foreground as a subshell rooted at the worktree, `(cd project/worktrees/<id> && <test command>)`, never `project/` and never a bare command (unit, smoke, and/or e2e, picking the levels that match what changed), and show the output.
-   5. **Show the doc changes.** Run the diff of the docs this ticket touched (the card's `docsChanged` names them; use its `commit`), then **paste the diff content inline into your reply as a fenced ```diff block**, naming the files changed. Do not merely run `git`/the diff command and rely on terminal scrollback: the developer must see the actual diff in your message without asking again. Show the full diff: every changed file and every line of it. Never elide, truncate, collapse, or summarise any part, however large the diff.
-   6. **Read the docs yourself.** Do not show the diff: tell the developer which doc files and sections this ticket touched (the card's `docsChanged`, under `project/docs/`) and how to read them, so they open and read the docs themselves.
-   7. **Show the code diff.** Run the diff for the ticket's commit (the card's `commit`). When the ticket has more than one commit, run `git -C project diff HEAD...<commit>` instead, which is the ticket's whole change. Then **paste the diff content inline into your reply as a fenced ```diff block**, naming the files changed. Do not merely run `git show`/`git diff` and rely on terminal scrollback: the developer must see the actual diff in your message without asking again. Show the full diff: every changed file and every line of it. Never elide, truncate, collapse, or summarise any part, however large the diff.
-   8. **View the code diff yourself.** Do not show the diff: give the developer the exact command(s) to find and view it themselves (e.g. `git -C project/worktrees/<id> show <commit>`, or `git -C project show <commit>` since the commit is reachable from the project repo too) or, when the ticket has more than one commit, `git -C project diff HEAD...<commit>`, naming the files changed so they know what to look at.
+   4. **Start it for you.** Do the Preflight above first, and stop if it fails. When the developer is on a mobile device they cannot see or use the app, so say that and send the screenshots as option 1 does, in place of launching it. **Announce the location before launching**: print the worktree path and the line `I will run the app from <path>` (see Preflight item 5), so the developer can catch a wrong path before it runs. Then launch the app with the start command as a subshell rooted at that worktree: `(cd project/worktrees/<id> && bun run dev)` (or the manual's start command). The `cd` must be literally inside the command you run; never a bare `bun run dev` relying on the session cwd. **Then verify the running app is actually the worktree's before you hand it over**: confirm the serving process is rooted under `project/worktrees/<id>` (e.g. read `/proc/<pid>/cwd` for the process on the app's port, or check the launch log shows the worktree path), not `state/`, `project/`, or your session cwd. If it is not rooted in the worktree, **kill it and stop**; do not hand the developer an app you have not confirmed is the ticket's code. Only once verified, print a **What to test** list: numbered steps, taken from the ticket's acceptance criteria and the testing manual, each saying what to do in the app (which repo or data to open, which view, what to click or press) and what they should see, covering every behaviour the ticket changed, ending with "Close the window when you are done." The steps use only repos and data inside the project directory (see **Never assume what the developer wants**). When a step needs something that is not there, say what it needs. **Do not drive or navigate the app yourself** (no clicking, typing, or routing): just start it and hand it over. The developer explores it and closes it themselves when they are ready.
+   5. **Run the automated tests.** Do the Preflight above first. Say which tests you will run (the card's Test Plan / test results name which apply), then run them fresh in the foreground as a subshell rooted at the worktree, `(cd project/worktrees/<id> && <test command>)`, never `project/` and never a bare command (unit, smoke, and/or e2e, picking the levels that match what changed), and show the output.
+   6. **Show the doc changes.** Run the diff of the docs this ticket touched (the card's `docsChanged` names them; use its `commit`), then **paste the diff content inline into your reply as a fenced ```diff block**, naming the files changed. Do not merely run `git`/the diff command and rely on terminal scrollback: the developer must see the actual diff in your message without asking again. Show the full diff: every changed file and every line of it. Never elide, truncate, collapse, or summarise any part, however large the diff.
+   7. **Read the docs yourself.** Do not show the diff: tell the developer which doc files and sections this ticket touched (the card's `docsChanged`, under `project/docs/`) and how to read them, so they open and read the docs themselves.
+   8. **Show the code diff.** Run the diff for the ticket's commit (the card's `commit`). When the ticket has more than one commit, run `git -C project diff HEAD...<commit>` instead, which is the ticket's whole change. Then **paste the diff content inline into your reply as a fenced ```diff block**, naming the files changed. Do not merely run `git show`/`git diff` and rely on terminal scrollback: the developer must see the actual diff in your message without asking again. Show the full diff: every changed file and every line of it. Never elide, truncate, collapse, or summarise any part, however large the diff.
+   9. **View the code diff yourself.** Do not show the diff: give the developer the exact command(s) to find and view it themselves (e.g. `git -C project/worktrees/<id> show <commit>`, or `git -C project show <commit>` since the commit is reachable from the project repo too) or, when the ticket has more than one commit, `git -C project diff HEAD...<commit>`, naming the files changed so they know what to look at.
 
    **Ticket commands.** Every time the inspect menu is printed, print these lines under it:
 
@@ -235,26 +241,35 @@ Test results:
   unit: 12 passed
   smoke: exit 0
 Screenshots: 2 (in state/tickets/human-review/search-3/evidence/implementation-2/screenshots)
+Videos: 1 (in state/tickets/human-review/search-3/evidence/implementation-2/videos)
 Commit: 1a2b3c4
 Detail: state/tickets/human-review/search-3/detail.md
 Evidence dir: state/tickets/human-review/search-3/evidence
 
 Inspect menu:
 1. Show the screenshots
-2. Run it by hand (I show you how)
-3. Start it for you (I launch the app, you explore it)
-4. Run the automated tests
-5. Show the doc changes (I show you the diff)
-6. Read the docs yourself (I point you to them)
-7. Show the code diff (I show you the diff)
-8. View the code diff yourself (I show you how)
+2. Show the video
+3. Run it by hand (I show you how)
+4. Start it for you (I launch the app, you explore it)
+5. Run the automated tests
+6. Show the doc changes (I show you the diff)
+7. Read the docs yourself (I point you to them)
+8. Show the code diff (I show you the diff)
+9. View the code diff yourself (I show you how)
 (Suggest starting with 1.)
 
 Developer: 1
 - Opened state/tickets/human-review/search-3/evidence/implementation-2/comparison/index.html.
 [menu]
 
-Developer: 4
+Developer: 2
+- Opened state/tickets/human-review/search-3/evidence/implementation-2/videos/type-in-search-box.mp4.
+What to look for:
+- The results stay as they are while the text is being typed.
+- The results change once, shortly after the typing stops.
+[menu]
+
+Developer: 5
 - I'll run the unit + smoke tests for search-3 in the foreground.
 - unit 12 passed, smoke exit 0. [output shown]
 [menu]
@@ -268,7 +283,11 @@ Developer: search-5
 
 Human rejections: none.
 
-[ticket-card.ts summary card for search-5: name, Description, counts, evidence, inspect menu]
+[ticket-card.ts summary card for search-5: name, Description, counts, evidence, inspect menu with "Show the video" struck out]
+Developer: 2
+- search-5 has no video: This ticket only changes the text of a label. The label does not move or respond to the mouse or keyboard.
+[menu]
+
 Developer: ab, not shipping it.
 - Removed search-5's worktree and branch, removed it from search-6's Depends on, deleted tickets/human-review/search-5.
 - Mark: --mark search-5 --outcome aborted (reprints the checklist).

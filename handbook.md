@@ -373,20 +373,21 @@ The human approval gate. Walks the developer through each ticket in `human-revie
 
 **The review loop.** The developer is not marched through the tickets in a fixed order. Instead `/pb:review` runs a loop: it prints the reviewable tickets **numbered from 1** and asks "Which ticket do you want to review?". The developer selects one by **number or name**, is walked through it, and resolves it (approve, reject, skip, or abort). Then the same numbered list and question come back, with the resolved ticket gone (a skipped one stays, so it reappears). The loop repeats until the developer stops (`q`/`quit`/`stop`) or no reviewable tickets remain. This lets the developer choose what to review first and stop whenever they like, rather than being forced through every ticket in queue order.
 
-**Opening on a selected ticket.** As soon as a ticket is selected, `/pb:review` prints a list of the ticket's **prior human rejections** (oldest first, each with a very brief note on how it was subsequently rectified, or "none"), then the ticket's **summary card**: its name, description, changed-file and screenshot **counts** (not the full lists), latest evidence pass, test results, commit, and its tailored inspect menu. The human-rejection list comes from the ticket's History; the rest is the card. The card is deliberately short so the developer is not buried in a wall of paths on selection; the full detail (every changed file, every screenshot) is one inspect-menu pick away, opened on demand. The inspect menu at the end of the card is the action prompt.
+**Opening on a selected ticket.** As soon as a ticket is selected, `/pb:review` prints a list of the ticket's **prior human rejections** (oldest first, each with a very brief note on how it was subsequently rectified, or "none"), then the ticket's **summary card**: its name, description, changed-file, screenshot and video **counts** (not the full lists), latest evidence pass, test results, commit, and its tailored inspect menu. The human-rejection list comes from the ticket's History; the rest is the card. The card is deliberately short so the developer is not buried in a wall of paths on selection; the full detail (every changed file, every screenshot) is one inspect-menu pick away, opened on demand. The inspect menu at the end of the card is the action prompt.
 
 **The inspect loop (a loop within the loop).** Walking through the currently selected ticket is itself a loop. `/pb:review` prints a numbered **inspect menu** of ways to examine the work and the developer picks them **in any order, one at a time**:
 
 1. Show the screenshots
-2. Run it by hand (Claude shows you how)
-3. Start it for you (Claude launches the app, you explore it)
-4. Run the automated tests
-5. Show the doc changes (Claude shows you the diff)
-6. Read the docs yourself (Claude points you to them)
-7. Show the code diff (Claude shows you the diff)
-8. View the code diff yourself (Claude shows you how)
+2. Show the video
+3. Run it by hand (Claude shows you how)
+4. Start it for you (Claude launches the app, you explore it)
+5. Run the automated tests
+6. Show the doc changes (Claude shows you the diff)
+7. Read the docs yourself (Claude points you to them)
+8. Show the code diff (Claude shows you the diff)
+9. View the code diff yourself (Claude shows you how)
 
-For each pick Claude either **shows the developer how** to do it themselves (e.g. naming the testing-manual commands to run the app by hand, the doc files to read, or the `git show` command to view the diff), or **does it for them** (opening the comparison page of before and after screenshots, starting the app, running the tests, showing a diff), printing a one-line description of what it will do first. When Claude starts the app it only launches it and says what to look at: it does not drive or navigate, and the developer closes it themselves. Then it reprints the menu and waits. The menu is tailored per ticket: a non-UI ticket has no screenshots, so option 1 is dropped, and so on. The developer leaves the inspect loop only by resolving the ticket. So the review loop (select a ticket) contains the inspect loop (examine that ticket).
+For each pick Claude either **shows the developer how** to do it themselves (e.g. naming the testing-manual commands to run the app by hand, the doc files to read, or the `git show` command to view the diff), or **does it for them** (opening the comparison page of before and after screenshots, playing the video, starting the app, running the tests, showing a diff), printing a one-line description of what it will do first. When Claude starts the app it only launches it and says what to look at: it does not drive or navigate, and the developer closes it themselves. Then it reprints the menu and waits. The menu is tailored per ticket: a non-UI ticket has no screenshots, so option 1 is dropped and the rest move up, and so on. "Show the video" always stays. A ticket with no animation or interactive element has no video, so the option is struck out. Picking it gives you the reason. The developer leaves the inspect loop only by resolving the ticket. So the review loop (select a ticket) contains the inspect loop (examine that ticket).
 
 #### Commands
 
@@ -409,7 +410,7 @@ The developer drives both loops with these commands. Each has a short alias and 
 flowchart TD
     LIST["List tickets in human-review/"]
     LIST -->|"stop / list empty"| END(["End review"])
-    LIST -->|"select a ticket"| MENU["Inspect menu (per ticket):<br/>screenshots · run · tests · docs · diff"]
+    LIST -->|"select a ticket"| MENU["Inspect menu (per ticket):<br/>screenshots · video · run · tests · docs · diff"]
     MENU -->|"select an option"| DO["Show how, or do it<br/>(describe first), then reprint menu"]
     DO --> MENU
     MENU -->|"resolve"| RESOLVE{"Resolve"}
@@ -665,6 +666,7 @@ Older passes are kept only as history: nothing ever reaches back into them to fi
 
 - **Test output.** The full captured run for each suite: `unit.txt`, `smoke.txt`, `e2e.txt` (or per-run files). Exit code visible. Plus any other artefacts the run produces.
 - **Screenshots.** Each file name starts with `before-` or `after-`, and a comparison page shows the pairs side by side, with a switch that highlights what to look for in the after (see [docs/screenshots.md](docs/screenshots.md)). For any change that affects the UI, a screenshot of each affected view in **both light and dark mode** when the app has a light/dark mode setting, or once in its default mode when it has none, in a `screenshots/` subdirectory. Capture them however works, but never by committing capture code to `project/`: a screenshot must need no committed change to the project tree (no added test, helper, or env plumbing). Any capture script lives outside the project tree, in the ticket's `evidence/` dir or a temp dir, and is discarded. Every screenshot the latest pass needs must sit in that pass's own `screenshots/` dir, **captured fresh from that pass's code**; a re-implementation re-captures them all against its own commit and never copies or carries them forward from an earlier `implementation-N/`, even when the pass alters no pixel.
+- **Videos.** For a ticket that adds or changes an animation or an interactive element, the fewest short videos that show it in action, usually one, in a `videos/` subdirectory. They are recorded from the running app on that pass's code, like the screenshots. A pass with no video has the reason in `no-video.txt`, which the review shows you. See [docs/videos.md](docs/videos.md).
 - **Command transcripts.** For anything else a claim rests on (a build log, a migration run, a manual reproduction of a bug), the captured command and its output.
 
 The store is append-only within a run and overwritten on the next run of the same check, so it always reflects the latest verified state. It is the developer's first stop in `/pb:review`: read the captured evidence before re-running anything by hand, and only dig deeper where the evidence is missing or unconvincing.

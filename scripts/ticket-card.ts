@@ -19,8 +19,9 @@ import { parsePlatforms } from "./lib/ticket-meta";
 
 const run = promisify(execFile);
 
-// The eight inspect-loop options, in their canonical order. Each card lists the
-// subset that applies to that ticket, already numbered for printing.
+// The inspect-loop options, in their canonical order. Each card lists the
+// subset that applies to that ticket, already numbered for printing. The video
+// option is on every card, and is struck out when the ticket has no video.
 export interface InspectOption {
     key: string;
     label: string;
@@ -44,6 +45,11 @@ export interface TicketCard {
     latestReview: string | null;
     testResults: Record<string, string>;
     screenshots: string[];
+    // The latest pass's videos of its animations and interactive elements.
+    videos: string[];
+    // Why the ticket has no video, as a sentence pb:review shows the developer
+    // when they pick the struck out option. Null when there is a video.
+    noVideoReason: string | null;
     testPlan: string | null;
     commit: string | null;
     // The ticket's worktree: where the code under review actually lives. The
@@ -123,11 +129,11 @@ async function latestPass(
     return ns.length > 0 ? `${prefix}-${ns[0]}` : null;
 }
 
-// Collect image file paths anywhere under a directory, at any nesting depth.
-// Screenshots may sit directly in screenshots/ or be grouped into subfolders
-// (e.g. light/, dark/, or deeper), so walk the whole tree rather than assume a
-// fixed layout.
-async function collectImages(dir: string): Promise<string[]> {
+// Collect the paths of the files whose name matches a pattern anywhere under a
+// directory, at any nesting depth. Screenshots may sit directly in screenshots/
+// or be grouped into subfolders (e.g. light/, dark/, or deeper), so walk the
+// whole tree rather than assume a fixed layout.
+async function collectFiles(dir: string, namePattern: RegExp): Promise<string[]> {
     let entries;
     try {
         entries = await readdir(dir, { withFileTypes: true });
@@ -138,8 +144,8 @@ async function collectImages(dir: string): Promise<string[]> {
     for (const e of entries) {
         const path = join(dir, e.name);
         if (e.isDirectory()) {
-            found.push(...(await collectImages(path)));
-        } else if (e.isFile() && /\.(png|jpg|jpeg)$/i.test(e.name)) {
+            found.push(...(await collectFiles(path, namePattern)));
+        } else if (e.isFile() && namePattern.test(e.name)) {
             found.push(path);
         }
     }
@@ -155,7 +161,49 @@ async function passScreenshots(
         return [];
     }
     const dir = join(evidenceDir, pass, "screenshots");
-    return (await collectImages(dir)).sort();
+    return (await collectFiles(dir, /\.(png|jpg|jpeg)$/i)).sort();
+}
+
+// Collect video file paths under a pass's videos/ directory, for the card's
+// count and the "Show the video" option.
+async function passVideos(
+    evidenceDir: string,
+    pass: string | null,
+): Promise<string[]> {
+    if (!pass) {
+        return [];
+    }
+    const dir = join(evidenceDir, pass, "videos");
+    return (await collectFiles(dir, /\.mp4$/i)).sort();
+}
+
+// Read why a pass has no video from its no-video.txt, as one line, so pb:review
+// can tell the developer when they pick the struck out option. A pass with no
+// such file was captured before Playbook recorded videos. A file that is empty
+// or unreadable is reported in the reason's place, so the fault is seen.
+async function readNoVideoReason(
+    evidenceDir: string,
+    pass: string | null,
+): Promise<string> {
+    const builtBefore = "This ticket was built before Playbook recorded videos.";
+    if (!pass) {
+        return builtBefore;
+    }
+    const path = join(evidenceDir, pass, "no-video.txt");
+    let text: string;
+    try {
+        text = await readFile(path, "utf8");
+    } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+            return builtBefore;
+        }
+        return `The reason could not be read from ${path}: ${err}`;
+    }
+    const reason = text.trim().replace(/\s+/g, " ");
+    if (reason.length === 0) {
+        return `The reason was not recorded: ${path} is empty.`;
+    }
+    return reason;
 }
 
 // Read the tail result of each check's .txt in a pass, as a short status line.
@@ -273,6 +321,9 @@ function buildInspect(card: {
     if (card.screenshots.length > 0) {
         options.push({ key: "screenshots", label: "Show the screenshots" });
     }
+    // Always listed, so the options after it keep their numbers whether or not
+    // the ticket has a video. formatCard strikes it out when there is none.
+    options.push({ key: "video", label: "Show the video" });
     if (hasCode || unknown) {
         options.push({
             key: "run-by-hand",
@@ -336,6 +387,11 @@ export async function gatherCard(
     const latestImplementation = await latestPass(evidenceDir, "implementation");
     const latestReview = await latestPass(evidenceDir, "review");
     const screenshots = await passScreenshots(evidenceDir, latestImplementation);
+    const videos = await passVideos(evidenceDir, latestImplementation);
+    let noVideoReason: string | null = null;
+    if (videos.length === 0) {
+        noVideoReason = await readNoVideoReason(evidenceDir, latestImplementation);
+    }
     const testResults = await passResults(
         evidenceDir,
         latestReview ?? latestImplementation,
@@ -364,12 +420,32 @@ export async function gatherCard(
         latestReview,
         testResults,
         screenshots,
+        videos,
+        noVideoReason,
         testPlan,
         commit,
         worktree,
         paths: { detail: detailPath, evidenceDir },
         inspect,
     };
+}
+
+// Strike text out with plain characters, by putting U+0336 (combining long
+// stroke overlay) after each one. The card is shown in a code block in a
+// terminal, where markdown's ~~ shows as typed.
+export function strikeOut(text: string): string {
+    return Array.from(text, (character) => `${character}\u0336`).join("");
+}
+
+// Find the screenshots/ or videos/ root in the path of a file below it, which
+// may be in a subfolder such as light/, so the card can name one directory.
+function evidenceRoot(path: string, name: string): string {
+    const marker = `/${name}/`;
+    const index = path.indexOf(marker);
+    if (index >= 0) {
+        return path.slice(0, index + marker.length - 1);
+    }
+    return path.replace(/\/[^/]+$/, "");
 }
 
 // Render a card as plain text: the summary facts the review step needs and the
@@ -436,14 +512,17 @@ export function formatCard(id: string, card: TicketCard): string {
     // "show the screenshots" inspect option lists and opens them from there
     // (recursing into any subfolders such as light/ and dark/).
     if (card.screenshots.length > 0) {
-        const first = card.screenshots[0];
-        const marker = "/screenshots/";
-        const idx = first.indexOf(marker);
-        const dir =
-            idx >= 0
-                ? first.slice(0, idx + marker.length - 1)
-                : first.replace(/\/[^/]+$/, "");
+        const dir = evidenceRoot(card.screenshots[0], "screenshots");
         lines.push(`Screenshots: ${card.screenshots.length} (in ${dir})`);
+    }
+
+    // With no video, the line gives the reason, which pb:review repeats when the
+    // developer picks the struck out option.
+    if (card.videos.length > 0) {
+        const dir = evidenceRoot(card.videos[0], "videos");
+        lines.push(`Videos: ${card.videos.length} (in ${dir})`);
+    } else {
+        lines.push(`Videos: none. ${card.noVideoReason}`);
     }
 
     if (card.commit) {
@@ -483,7 +562,11 @@ export function formatCard(id: string, card: TicketCard): string {
     lines.push("");
     lines.push("Inspect menu:");
     card.inspect.forEach((opt, i) => {
-        lines.push(`${i + 1}. ${opt.label}`);
+        let label = opt.label;
+        if (opt.key === "video" && card.videos.length === 0) {
+            label = strikeOut(label);
+        }
+        lines.push(`${i + 1}. ${label}`);
     });
 
     return lines.join("\n");
