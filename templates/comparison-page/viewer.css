@@ -17,6 +17,18 @@ main { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-
 .before { background: #ffb454; }
 .after { background: #5fd38d; }
 .file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px/1.3 monospace; color: #b6bcc5; }
-img { flex: 1; min-height: 0; width: 100%; object-fit: contain; object-position: top; }
+img, .annotated-image { flex: 1; min-height: 0; width: 100%; object-fit: contain; object-position: top; }
+.switch { justify-self: end; display: flex; align-items: center; gap: 8px; padding: 5px 12px; cursor: pointer; user-select: none; }
+.switch input { width: 16px; height: 16px; margin: 0; accent-color: #ff4fa3; }
+.switch:hover { background: #34507c; }
+
+/* The Annotated switch shows one of the two after screenshots and hides the other. */
+.annotated { display: none; }
+body:has(#annotated-switch:checked) .annotated { display: flex; }
+body:has(#annotated-switch:checked) .plain { display: none; }
+.highlight { fill: none; stroke: #ff4fa3; }
+.note { line-height: 1.5; white-space: nowrap; }
+.note.right { text-align: right; }
+.note span { display: inline-block; padding: 0 0.4em; border-radius: 0.2em; background: #ff4fa3; color: #14161a; font-weight: 700; }
 a.side:hover .file { color: #8ab4f8; }
 .missing { flex: 1; display: flex; align-items: center; justify-content: center; margin: 0 8px 8px; border: 2px dashed #59606b; color: #b6bcc5; font-size: 18px; }

@@ -1,6 +1,6 @@
 # smoke-make-comparison-page.sh
 
-Smoke test for `make-comparison-page.ts`, driven through its CLI. It builds a throwaway evidence pass, makes the comparison page from the real templates, and checks the files written, that every link leads to a file, and the errors for a missing summary, a badly named screenshot and a missing argument.
+Smoke test for `make-comparison-page.ts`, driven through its CLI. It builds a throwaway evidence pass, makes the comparison page from the real templates, and checks the files written, that every link leads to a file, that annotations show on the right pages, and the errors for a missing summary, a badly named screenshot and a missing argument.
 
 ## Usage
 

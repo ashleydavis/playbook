@@ -18,32 +18,86 @@ When a pass already has screenshots with other names, rename them to these names
 
 Every pass with screenshots has a comparison page at `comparison/index.html`, beside `screenshots/`. Make it after the last screenshot is taken, and make it again whenever a screenshot is added, retaken or renamed. Renaming screenshots and making the page are allowed while the ticket is in `human-review/`.
 
-It is a set of static HTML files that work when opened from disk, with no server and no files from the internet. Write a throwaway script to generate them from the file names in `screenshots/`, and delete the script afterwards. Each level opens the next:
+The page is made from templates, a data file and the screenshots. To make it:
 
-1. **Thumbnails, `comparison/index.html`.** One row or card for each pair, with the before thumbnail on the left and the after thumbnail on the right. Clicking anywhere on a pair opens its full page comparison.
-2. **Full page comparison, `comparison/<name>.html`.** One file for each pair, named after the pair without its first word. The before screenshot is on the left and the after screenshot is on the right. Clicking either one opens that screenshot full page.
-3. **Single screenshot, `comparison/<screenshot>.html`.** One file for each screenshot, with the screenshot's whole name, such as `before-repo-details-wide-dark.html`. Clicking it opens the PNG file itself in `../screenshots/`.
+1. Write the data file, `comparison-summary.json`, in the pass's directory (see [The data file](#the-data-file)).
+2. Run the script from `state/`. It finds the screenshots itself, and replaces any page made before:
 
-The top of the thumbnails page tells the developer what they are reviewing. It has three short sections above the thumbnails, in this order, taken from the ticket's `index.md` and `detail.md`:
+   ```bash
+   bun ../scripts/make-comparison-page.ts tickets/<queue>/<id>/evidence/implementation-N
+   ```
 
-- **What this ticket is for:** one or two sentences on what was wrong or missing and what the ticket changes for someone using the app.
-- **Rejections:** one line for each time the developer rejected the ticket, oldest first, with the date, what they rejected and how it was fixed. Read the whole `## History` section to find them: they are the "Human review: REJECTED" entries. Write `None` when there are none.
-- **What to look for:** three to six bullets, each naming one thing to check in the screenshots and which screenshots show it. Take them from the acceptance criteria and the issues of the last rejection, and leave out criteria a screenshot cannot show, such as test coverage.
+3. Look at a rendered thumbnails page and a rendered full page comparison. Delete anything made for that check.
+4. Report what the script printed: the path of `comparison/index.html`, the number of pairs and each screenshot that has no partner.
 
-Keep the three sections concise enough that the first thumbnails show without scrolling. Use plain words that describe what is on the screen, with no names from the code. Say what to check and never whether it passes, because the developer does the judging.
+Never edit a file in `comparison/`, because the next run replaces it. The text comes from the data file and the layout comes from the templates.
 
-Rules for the pages:
+### The data file
 
-- Every clickable thing is an ordinary link (`<a href="...">`) around the image, with no JavaScript click handling, so the developer can right click any of them and open it in a new tab.
-- A full page comparison and a single screenshot's page fit the window exactly, at any window size, with no scrolling. The button bar is one slim row that also holds the page's name, and the images take all the space below it, with no margins around them. Each image is scaled up or down to the largest size that fits whole, without being cropped or stretched.
-- Every image has a visible `Before` or `After` label above it, on every kind of page, and its file name. The two labels have different colours.
-- The title of a single screenshot's page starts with the screenshot's name, so the browser tab shows `before-` or `after-`. Every other page's title starts with the ticket ID. A full page comparison's title and heading also name the pair.
-- A full page comparison and a single screenshot's page both have a bar at the top with an up arrow icon button at its left edge, and `Previous` and `Next` in its centre. The up button goes up one level. Each button has the same size and place on every page, so the developer can go through the pages by clicking in one spot. The name of the page a button leads to is in its tooltip. On the first page `Previous` is greyed out in its place, and on the last page so is `Next`. The buttons are ordinary links.
-  - **Full page comparison:** up goes to the thumbnails. `Previous` and `Next` go to the pair before and after.
-  - **Single screenshot:** up goes to the full page comparison of its pair. `Previous` and `Next` go through every screenshot, the before and then the after of each pair, so going from a before to its after is one click.
-- A pair with one screenshot missing shows the text `No before screenshot` or `No after screenshot` in the empty place. It is never left out.
-- Pairs are in name order, grouped under a heading for each mode when the app has a light/dark mode setting, dark first.
-- The pages are in dark mode.
-- All links and image paths are relative, because the ticket's directory moves between queues.
+`comparison-summary.json` holds the text at the top of the thumbnails page, which tells the developer what they are reviewing. Take it from the ticket's `index.md` and `detail.md`:
 
-Before finishing, check that every PNG in `screenshots/` is on the thumbnails page exactly once, that every link and image path leads to a file that exists, and look at a rendered thumbnails page and a rendered full page comparison. Delete anything made for that check. Report the path of `comparison/index.html`, the number of pairs and the name of each screenshot that has no partner.
+```json
+{
+    "purpose": "Long file paths lost the end of the file name. The ticket shortens them in the middle instead.",
+    "rejections": [
+        "2026-12-31: Rejected because the repo's path was not shortened. Fixed by shortening every path the same way."
+    ],
+    "lookFor": [
+        {
+            "what": "File lists",
+            "check": "a long path keeps its start and its whole file name.",
+            "pairs": ["changes-paths-narrow-dark"]
+        }
+    ],
+    "annotations": {
+        "changes-paths-narrow-dark": [
+            { "label": "Start and file name both show", "x": 585, "y": 250, "width": 210, "height": 24 }
+        ]
+    }
+}
+```
+
+| Field | What it holds |
+|---|---|
+| `purpose` | One or two sentences on what was wrong or missing and what the ticket changes for someone using the app. |
+| `rejections` | One line for each time the developer rejected the ticket, oldest first, with the date, what they rejected and how it was fixed. Read the whole `## History` section to find them: they are the "Human review: REJECTED" entries. An empty list shows as `None`. |
+| `lookFor` | Three to six things to check in the screenshots. Take them from the acceptance criteria and the issues of the last rejection, and leave out criteria a screenshot cannot show, such as test coverage. |
+| `lookFor`: `what` | The thing to check, in a few words. |
+| `lookFor`: `check` | What it should look like. |
+| `lookFor`: `pairs` | The pairs that show it, each a screenshot's name without `before-` and `.png`. The page links to them. |
+| `annotations` | For each pair, the highlights to draw on its after screenshot (see [Annotations](#annotations)). |
+
+Keep the text concise enough that the first thumbnails show without scrolling. Use plain words that describe what is on the screen, with no names from the code. Say what to check and never whether it passes, because the developer does the judging.
+
+### Annotations
+
+An annotated after screenshot has boxes around what to look for, each with a short label. The comparison page and the after screenshot's own page have an `Annotated` switch that changes between the plain and the annotated version in place. The switch stays as the developer left it from page to page.
+
+The page draws the boxes from `annotations` in the data file, over the screenshot. The PNG file is never changed.
+
+- Annotate every after screenshot the pass takes where the ticket's change can be seen. Highlight what the change affects, usually one to three boxes, and take the labels from `lookFor`.
+- `x`, `y`, `width` and `height` are in pixels of the PNG file, from its top left corner. Take them from the element's position in the running app when the capture tool can report it, multiplied by the display scale when the PNG is larger than the window. Otherwise read them from the image.
+- A label is a few words, and at most 50 characters. It says what to look at and never whether it passes.
+- Look at every annotated screenshot on the finished page. Each box must be around the right thing and no label may cover what it describes or another label.
+- A pass whose screenshots were taken without annotations stays as it is. Do not add annotations to it when the page is made again. Its pages have no switch.
+
+### The templates
+
+The templates are in [templates/comparison-page/](../templates/comparison-page/). To change how the pages look, change them there. The script replaces each `{{name}}` with its value, and stops with an error when a name and the values do not match.
+
+| Template | Page | What it shows |
+|---|---|---|
+| `thumbnails.html` | `comparison/index.html` | The text from the data file, then a card for each pair, dark mode first. Clicking a card opens its comparison. |
+| `comparison.html` | `comparison/<pair>.html` | The before and the after side by side. Clicking either one opens its own page. |
+| `screenshot.html` | `comparison/<screenshot>.html` | One screenshot. Clicking it opens the PNG file. |
+| `viewer.css` | `comparison/viewer.css` | The style of the comparison and screenshot pages, and of the annotations. |
+| `viewer.js` | `comparison/viewer.js` | Remembers the `Annotated` switch from page to page. |
+
+A change to the templates or the script keeps to these rules:
+
+- The pages are static files in dark mode that work when opened from disk, with no server and no files from the internet. Every link and image path is relative, because the ticket's directory moves between queues.
+- Everything that opens a page or an image is an ordinary link with no JavaScript, so the developer can right click it and open it in a new tab.
+- Every image has its file name and a `Before` or `After` label above it, in different colours. A missing side says so in its place and is never left out.
+- A screenshot page's title starts with the screenshot's name, so the browser tab shows `before-` or `after-`. Every other title starts with the ticket ID.
+- The comparison and screenshot pages fit the window exactly, with no scrolling. Each image is as large as it can be without being cropped or stretched.
+- Those two pages have an up arrow button at the left of the bar, which goes up one level, and `Previous` and `Next` in its centre. Each button is in the same place on every page, so the developer can go through the pages by clicking in one spot. On a screenshot page, `Next` goes from a before to its after.

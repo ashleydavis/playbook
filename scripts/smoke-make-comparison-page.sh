@@ -57,7 +57,7 @@ No before screenshot: after-new-dark.png"
 
 PAGES="$FIXTURE/$PASS_DIR/comparison"
 files="$(cd "$PAGES" && LC_ALL=C ls | tr '\n' ' ')"
-[[ "$files" == "after-home-dark.html after-new-dark.html before-home-dark.html home-dark.html index.html new-dark.html viewer.css " ]] \
+[[ "$files" == "after-home-dark.html after-new-dark.html before-home-dark.html home-dark.html index.html new-dark.html viewer.css viewer.js " ]] \
     || fail "unexpected files: $files"
 
 # The ticket ID comes from the path.
@@ -72,6 +72,22 @@ done < <(grep -ohE '(href|src)="[^"]+"' "$PAGES"/*.html | sed -E 's/^[a-z]+="//;
 if grep -q '{{' "$PAGES"/*.html; then
     fail "a page still has a placeholder"
 fi
+
+# Annotations: the switch and the highlight are on the annotated pair only. The
+# PNG is a 1x1 image, because the script reads its real size.
+[[ "$(grep -l 'annotated-switch"' "$PAGES"/*.html | wc -l)" -eq 0 ]] || fail "a page without annotations has the switch"
+base64 -d > "$FIXTURE/$PASS_DIR/screenshots/after-home-dark.png" <<< "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+cat > "$FIXTURE/$PASS_DIR/comparison-summary.json" <<'JSON'
+{
+    "purpose": "Search was slow.",
+    "rejections": [],
+    "lookFor": [{ "what": "Home", "check": "Has a search box.", "pairs": ["home-dark"] }],
+    "annotations": { "home-dark": [{ "label": "Search box", "x": 0, "y": 0, "width": 1, "height": 1 }] }
+}
+JSON
+run "$PASS_DIR" > /dev/null || fail "making the page with annotations should exit 0"
+annotated="$(cd "$PAGES" && LC_ALL=C grep -l 'Search box</span>' *.html | tr '\n' ' ')"
+[[ "$annotated" == "after-home-dark.html home-dark.html " ]] || fail "unexpected annotated pages: $annotated"
 
 # A badly named screenshot exits non-zero.
 touch "$FIXTURE/$PASS_DIR/screenshots/home.png"

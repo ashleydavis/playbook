@@ -2,7 +2,7 @@
 
 What each template is and when it is used. See [README.md](README.md) for orientation.
 
-Three kinds live here: **repo scaffolds** copied wholesale into a new project by bootstrap, **ticket templates** whose shape is copied per ticket by `pb:plan:break`/`pb:add` (references, not part of any repo), and the **commit template**, a reference for the commit message format.
+Four kinds live here: **repo scaffolds** copied wholesale into a new project by bootstrap, **ticket templates** whose shape is copied per ticket by `pb:plan:break`/`pb:add` (references, not part of any repo), the **comparison page templates**, filled in by a script, and the **commit template**, a reference for the commit message format.
 
 ## Project repo scaffold (`project/`)
 
@@ -31,6 +31,10 @@ The shape of a single feature or ticket. `pb:plan:break` and `pb:add` copy these
 
 - [feature-template/](feature-template/): the shape of a feature's two files (`index.md`, `detail.md`). Copied when a feature spec is authored, into `project/docs/spec/<id>/`.
 - [ticket-template/](ticket-template/): the shape of a ticket's `index.md` + `detail.md`. Copied by `pb:add` into `state/tickets/<queue>/<id>/`.
+
+## Comparison page templates
+
+- [comparison-page/](comparison-page/): the HTML pages and style sheet that show a ticket's before and after screenshots side by side. `scripts/make-comparison-page.ts` fills them in (see [docs/screenshots.md](../docs/screenshots.md)).
 
 ## Commit template
 
