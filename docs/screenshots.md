@@ -16,13 +16,21 @@ When a pass already has screenshots with other names, rename them to these names
 
 ## Comparison page
 
-Every pass with screenshots has a comparison page at `comparison/index.html`, beside `screenshots/`. Make it after the last screenshot is taken, and make it again whenever a screenshot is added, retaken or renamed.
+Every pass with screenshots has a comparison page at `comparison/index.html`, beside `screenshots/`. Make it after the last screenshot is taken, and make it again whenever a screenshot is added, retaken or renamed. Renaming screenshots and making the page are allowed while the ticket is in `human-review/`.
 
 It is a set of static HTML files that work when opened from disk, with no server and no files from the internet. Write a throwaway script to generate them from the file names in `screenshots/`, and delete the script afterwards. Each level opens the next:
 
 1. **Thumbnails, `comparison/index.html`.** One row or card for each pair, with the before thumbnail on the left and the after thumbnail on the right. Clicking anywhere on a pair opens its full page comparison.
 2. **Full page comparison, `comparison/<name>.html`.** One file for each pair, named after the pair without its first word. The before screenshot is on the left and the after screenshot is on the right, together filling the width of the window. Clicking either one opens that screenshot full page.
 3. **Screenshot.** The link goes to the PNG file itself in `../screenshots/`, so the browser tab shows its name, starting with `before-` or `after-`.
+
+The top of the thumbnails page tells the developer what they are reviewing. It has three short sections above the thumbnails, in this order, taken from the ticket's `index.md` and `detail.md`:
+
+- **What this ticket is for:** one or two sentences on what was wrong or missing and what the ticket changes for someone using the app.
+- **Rejections:** one line for each time the developer rejected the ticket, oldest first, with the date, what they rejected and how it was fixed. Read the whole `## History` section to find them: they are the "Human review: REJECTED" entries. Write `None` when there are none.
+- **What to look for:** three to six bullets, each naming one thing to check in the screenshots and which screenshots show it. Take them from the acceptance criteria and the issues of the last rejection, and leave out criteria a screenshot cannot show, such as test coverage.
+
+Keep the three sections concise enough that the first thumbnails show without scrolling. Use plain words that describe what is on the screen, with no names from the code. Say what to check and never whether it passes, because the developer does the judging.
 
 Rules for the pages:
 
