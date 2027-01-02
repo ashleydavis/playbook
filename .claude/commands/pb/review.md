@@ -214,7 +214,7 @@ Whatever the outcome, **record its outcome by marking it** (this reprints the ch
 
 Every outcome checks the box: resolving it (approve/reject/abort) or deferring it (skip/backlog) all count as processed. The marked row stays visible with its outcome for the rest of the session, even once the ticket has left `human-review/`.
 
-Once the ticket is marked, **return to the review loop**: the `--mark` call already reprinted the checklist (every processed ticket shown checked with its outcome, the rest unchecked); ask "Which ticket do you want to review?" again. A skipped ticket stays in `human-review/` and remains selectable; an approved, rejected, backlogged, or aborted ticket has left the queue and cannot be reopened. Keep looping until the developer stops or every box is checked.
+Once the ticket is marked, **return to the review loop**: paste the full checklist the `--mark` call printed into your reply (every processed ticket shown checked with its outcome, the rest unchecked) and ask "Which ticket do you want to review?" again. Do this after every outcome, and never replace the checklist with a summary or a list of only the tickets that are left. The one exception is when the developer has already named the next ticket, or several tickets to review in order: report the outcome in one line and go to the next named ticket without the checklist. After the last named ticket, show the checklist again. A skipped ticket stays in `human-review/` and remains selectable; an approved, rejected, backlogged, or aborted ticket has left the queue and cannot be reopened. Keep looping until the developer stops or every box is checked.
 
 ## Example
 
